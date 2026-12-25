@@ -1,0 +1,25 @@
+# Cono Diario
+
+Diario personale dei gelati: gusti, voti, gelaterie e statistiche per anno.
+Web app per il telefono (PWA), funziona anche offline.
+
+Versione attuale: **0.1.0**. Cosa c'è e cosa manca: [STATUS_REPORT.md](STATUS_REPORT.md).
+
+## Uso
+
+- **Sul telefono:** apri https://dedavi97.github.io/Cono_Diario/ con Chrome, poi menu → "Aggiungi a schermata Home" o "Installa app".
+- **Sul PC:** doppio clic su `run.bat` (serve Python).
+
+L'anteprima sul PC e il telefono hanno archivi separati.
+
+## Dati
+
+I gelati restano nel browser del dispositivo. In questo repository ci sono solo il codice e nessun dato personale.
+
+## Test
+
+`npm test`: vedi [tests/README.md](tests/README.md).
+
+## Licenze
+
+Carattere Inter: SIL Open Font License 1.1, testo in `fonts/OFL.txt`.

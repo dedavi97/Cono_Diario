@@ -1,0 +1,11 @@
+# Dati personali: mai su git
+/dati/
+/backup/
+cono_diario*.json
+
+# File di sistema e temporanei
+.DS_Store
+Thumbs.db
+node_modules/
+__pycache__/
+*.log
