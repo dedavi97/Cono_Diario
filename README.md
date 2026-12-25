@@ -3,7 +3,7 @@
 Diario personale dei gelati: gusti, voti, gelaterie e statistiche per anno.
 Web app per il telefono (PWA), funziona anche offline.
 
-Versione attuale: **0.1.1**. Cosa c'è e cosa manca: [STATUS_REPORT.md](STATUS_REPORT.md).
+Versione attuale: **0.1.2**. Cosa c'è e cosa manca: [STATUS_REPORT.md](STATUS_REPORT.md).
 
 ## Uso
 

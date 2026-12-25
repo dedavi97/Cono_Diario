@@ -15,10 +15,11 @@ Vanilla HTML/CSS/JS, nessun framework, nessun build step, nessuna dipendenza. Gi
 
 ## Dati (formato 1)
 
-`{ id, quando, formato, gusti: [{nome, voto}], gelateria, prezzoCent, votoCono, note, creatoIl, modificatoIl }`
+`{ id, quando, formato, gusti: [{nome, voto}], gelateria, prezzoCent, voto, votoCono, note, creatoIl, modificatoIl }`
 - `quando` è ora locale `AAAA-MM-GGTHH:MM`; `creatoIl` e `modificatoIl` sono istanti UTC
 - Campo facoltativo non compilato = `null`. Prezzo: `null` = non so, `0` = offerto
-- Voti interi 1-10. Nei confezionati il gusto è il tipo generico ("Stecco alla panna"), non la marca, che va nelle note: le statistiche devono contarli insieme
+- `voto` = gelato nel suo insieme (tutti i formati; manca nei gelati salvati prima della 0.1.2, vale `null`); `votoCono` = cialda, solo cono e confezionato, secondario nella grafica
+- Voti interi 1-10, dati con un cursore (0 = senza voto, si salva `null`). Nei confezionati il gusto è il tipo generico ("Stecco alla panna"), non la marca, che va nelle note: le statistiche devono contarli insieme
 - Nomi uguali se coincide `chiaveNome()` (maiuscole, spazi e accenti ignorati)
 - Fino alla 0.2.x i formati vecchi si rifiutano con un messaggio. **Dalla 0.3.0 l'uso è vero: ogni cambio di formato deve convertire i dati**
 

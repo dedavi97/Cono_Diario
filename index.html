@@ -65,9 +65,15 @@
         <p class="errore" role="alert"></p>
       </div>
 
-      <div class="campo" data-campo="votoCono" id="campo-voto-cono" hidden>
-        <span class="etichetta">Voto al cono o alla cialda <small>facoltativo</small></span>
-        <div class="voti" id="voto-cono" role="group" aria-label="Voto al cono o alla cialda"></div>
+      <div class="campo" data-campo="voto">
+        <div class="voto-testa"><span class="etichetta">Voto al gelato <small>facoltativo</small></span><output id="voto-letto"></output></div>
+        <div id="voto"></div>
+        <p class="errore" role="alert"></p>
+      </div>
+
+      <div class="campo campo-minore" data-campo="votoCono" id="campo-voto-cono" hidden>
+        <div class="voto-testa"><span class="etichetta">Voto alla cialda</span><output id="voto-cono-letto"></output></div>
+        <div id="voto-cono"></div>
         <p class="errore" role="alert"></p>
       </div>
 
@@ -131,9 +137,9 @@
       </ol>
       <p>Data e ora sono già impostate su adesso. Tutto il resto è facoltativo.</p>
       <h2>Gusti e voti</h2>
-      <p>Scrivi un gusto e tocca Aggiungi. Puoi inserirne più di uno separandoli con la virgola: “Fragola, limone”. Tocca <strong>Voto</strong> accanto a un gusto per dargli da 1 a 10; tocca di nuovo lo stesso numero per toglierlo.</p>
+      <p>Scrivi un gusto e tocca Aggiungi. Puoi inserirne più di uno separandoli con la virgola: “Fragola, limone”. Il voto si dà trascinando il cursore, da 1 a 10; tutto a sinistra vuol dire “senza voto”.</p>
+      <p>Puoi votare il gelato nel suo insieme, qualunque sia il formato, e ogni singolo gusto. Per coni e confezionati c’è anche il voto alla cialda.</p>
       <p>Per i confezionati scrivi il tipo generico, per esempio “Stecco alla panna”: così le statistiche li contano insieme, di qualunque marca siano. Se vuoi ricordare la marca, scrivila nelle note.</p>
-      <p>Il voto al cono o alla cialda compare solo per coni e confezionati.</p>
       <h2>Se esci senza salvare</h2>
       <p>Il gelato che stavi scrivendo resta lì finché non chiudi l’app.</p>
       <h2>Dove sono i dati</h2>

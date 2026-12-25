@@ -66,6 +66,8 @@ function disegnaDiario() {
 
 function cartaGelato(g, adesso) {
   const carta = crea('li', 'gelato');
+  // I gelati salvati prima della 0.1.2 non hanno il campo voto.
+  if (g.voto != null) carta.append(crea('span', 'gelato-voto', g.voto));
   const gusti = crea('div', 'gelato-gusti');
   for (const { nome, voto } of g.gusti) {
     const gusto = crea('span', '', nome);
@@ -94,7 +96,7 @@ function apriModulo() {
 }
 
 function nuovaBozza() {
-  bozza = { formato: null, gusti: [], votoCono: null, gustoAperto: null };
+  bozza = { formato: null, gusti: [], voto: null, votoCono: null };
   for (const id of ['gusto', 'gelateria', 'prezzo', 'note']) $(id).value = '';
   $('quando').value = dataOraLocale(new Date());
   mostraErrori([]);
@@ -103,7 +105,7 @@ function nuovaBozza() {
 
 // La bozza si conserva solo se c'è scritto qualcosa.
 function bozzaVuota() {
-  return !bozza || (!bozza.formato && bozza.gusti.length === 0
+  return !bozza || (!bozza.formato && bozza.voto === null && bozza.gusti.length === 0
     && ['gusto', 'gelateria', 'prezzo', 'note'].every((id) => !$(id).value.trim()));
 }
 
@@ -116,38 +118,41 @@ function disegnaModulo() {
   }));
   $('gusto').placeholder = bozza.formato === 'confezionato' ? 'Es. Stecco alla panna' : 'Es. Pistacchio';
   $('campo-voto-cono').hidden = !formatoDaId(bozza.formato)?.conVotoCono;
-  disegnaVoti($('voto-cono'), bozza.votoCono, (v) => { bozza.votoCono = v; disegnaModulo(); });
+  $('voto').replaceChildren(cursoreVoto('Voto al gelato', bozza.voto, $('voto-letto'), (v) => { bozza.voto = v; }));
+  $('voto-cono').replaceChildren(cursoreVoto('Voto alla cialda', bozza.votoCono, $('voto-cono-letto'), (v) => { bozza.votoCono = v; }));
   $('gusti').replaceChildren(...bozza.gusti.map(rigaGusto));
 }
 
 function rigaGusto(gusto, indice) {
-  const aperto = bozza.gustoAperto === indice;
   const voce = crea('li', 'gusto');
   const riga = crea('div', 'gusto-riga');
-  const voto = crea('button', 'gusto-voto', gusto.voto === null ? 'Voto' : `${gusto.voto}/10`);
-  voto.setAttribute('aria-expanded', aperto);
-  voto.setAttribute('aria-label', `Voto a ${gusto.nome}${gusto.voto === null ? '' : `: ${gusto.voto}`}`);
-  voto.onclick = () => { bozza.gustoAperto = aperto ? null : indice; disegnaModulo(); };
+  const letto = crea('output');
   const togli = crea('button', 'gusto-togli', '×');
   togli.setAttribute('aria-label', `Togli ${gusto.nome}`);
-  togli.onclick = () => { bozza.gusti.splice(indice, 1); bozza.gustoAperto = null; disegnaModulo(); };
-  riga.append(crea('span', 'gusto-nome', gusto.nome), voto, togli);
-  voce.append(riga);
-  if (aperto) {
-    const voti = crea('div', 'voti');
-    disegnaVoti(voti, gusto.voto, (v) => { gusto.voto = v; bozza.gustoAperto = null; disegnaModulo(); });
-    voce.append(voti);
-  }
+  togli.onclick = () => { bozza.gusti.splice(indice, 1); disegnaModulo(); };
+  riga.append(crea('span', 'gusto-nome', gusto.nome), letto, togli);
+  voce.append(riga, cursoreVoto(`Voto a ${gusto.nome}`, gusto.voto, letto, (v) => { gusto.voto = v; }));
   return voce;
 }
 
-function disegnaVoti(contenitore, attuale, scegli) {
-  contenitore.replaceChildren(...Array.from({ length: 10 }, (_, i) => {
-    const b = crea('button', 'numero', i + 1);
-    b.setAttribute('aria-pressed', attuale === i + 1);
-    b.onclick = () => scegli(attuale === i + 1 ? null : i + 1);
-    return b;
-  }));
+// Cursore che si ferma solo sugli interi. La posizione 0 vuol dire "senza voto".
+// Mentre si trascina non si ridisegna il modulo: il dito perderebbe il cursore.
+function cursoreVoto(nome, valore, letto, cambia) {
+  const cursore = crea('input', 'cursore');
+  Object.assign(cursore, { type: 'range', min: 0, max: 10, step: 1, value: valore ?? 0 });
+  cursore.setAttribute('aria-label', nome);
+  const mostra = () => {
+    const voto = Number(cursore.value) || null;
+    letto.textContent = voto ?? 'senza voto';
+    letto.classList.toggle('votato', voto !== null);
+    cursore.classList.toggle('votato', voto !== null);
+    cursore.setAttribute('aria-valuetext', voto ?? 'senza voto');
+    cursore.style.setProperty('--pieno', `${cursore.value * 10}%`);
+    return voto;
+  };
+  cursore.oninput = () => cambia(mostra());
+  mostra();
+  return cursore;
 }
 
 // Restituisce false se il testo conteneva un doppione.

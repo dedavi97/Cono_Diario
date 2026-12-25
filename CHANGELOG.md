@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.2 "Cursore" (2026-12-25)
+
+- Voto complessivo al gelato, per tutti i formati
+- Voti con cursore da 1 a 10 a passi interi; tutto a sinistra = senza voto
+- Voto alla cialda in secondo piano, solo per cono e confezionato
+
 ## 0.1.1 "Stecco alla panna" (2026-12-25)
 
 - Confezionati: Aiuto ed esempio nel modulo suggeriscono il tipo generico ("Stecco alla panna"), non la marca

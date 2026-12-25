@@ -47,11 +47,11 @@ test('date: ora locale e giorni che non esistono', () => {
 });
 
 test('un gelato completo si salva pulito', () => {
-  const { gelato, errori } = crea({ gelateria: ' La  Romana ', prezzo: '3,50', votoCono: 8, note: ' buono ' });
+  const { gelato, errori } = crea({ gelateria: ' La  Romana ', prezzo: '3,50', voto: 9, votoCono: 8, note: ' buono ' });
   assert.deepEqual(errori, []);
   assert.deepEqual(gelato, {
     id: 'x', quando: '2026-07-10T16:30', formato: 'cono', gusti: [{ nome: 'Pistacchio', voto: 9 }],
-    gelateria: 'La Romana', prezzoCent: 350, votoCono: 8, note: 'buono',
+    gelateria: 'La Romana', prezzoCent: 350, voto: 9, votoCono: 8, note: 'buono',
     creatoIl: adesso.toISOString(), modificatoIl: adesso.toISOString(),
   });
 });
@@ -59,7 +59,7 @@ test('un gelato completo si salva pulito', () => {
 test('bastano i campi obbligatori', () => {
   const { gelato } = crea({ gusti: [{ nome: 'Limone' }] });
   assert.equal(gelato.gusti[0].voto, null);
-  for (const c of ['gelateria', 'prezzoCent', 'votoCono', 'note']) assert.equal(gelato[c], null, c);
+  for (const c of ['gelateria', 'prezzoCent', 'voto', 'votoCono', 'note']) assert.equal(gelato[c], null, c);
 });
 
 test('gli errori indicano il campo giusto', () => {
@@ -69,6 +69,7 @@ test('gli errori indicano il campo giusto', () => {
   assert.deepEqual(campi({ prezzo: 'tre' }), ['prezzo']);
   for (const voto of [0, 11, 7.5, '8']) {
     assert.deepEqual(campi({ gusti: [{ nome: 'Limone', voto }] }), ['gusti'], String(voto));
+    assert.deepEqual(campi({ voto }), ['voto'], String(voto));
     assert.deepEqual(campi({ votoCono: voto }), ['votoCono'], String(voto));
   }
 });
@@ -77,6 +78,10 @@ test('il voto al cono resta solo per cono e confezionato', () => {
   assert.equal(crea({ formato: 'confezionato', votoCono: 6 }).gelato.votoCono, 6);
   assert.equal(crea({ formato: 'coppetta', votoCono: 6 }).gelato.votoCono, null);
   assert.equal(crea({ formato: 'altro', votoCono: 6 }).gelato.votoCono, null);
+});
+
+test('il voto al gelato vale per ogni formato', () => {
+  for (const formato of ['cono', 'coppetta', 'confezionato', 'altro']) assert.equal(crea({ formato, voto: 8 }).gelato.voto, 8);
 });
 
 test('la lista va dal più recente', () => {

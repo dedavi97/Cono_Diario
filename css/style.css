@@ -16,7 +16,6 @@
   --azione: #ff8fb1;        /* cosa si può toccare / cosa è selezionato */
   --su-azione: #2b0b17;
   --voto: #f5c451;          /* voti */
-  --su-voto: #2a1e02;
   --ok: #6fd6a0;            /* tutto a posto */
   --errore: #ff7a66;        /* errori */
   --raggio: 14px;
@@ -87,6 +86,7 @@ svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width:
 /* Lista dei gelati */
 .lista, .gusti { list-style: none; margin: 0; padding: 0; }
 .gelato { background: var(--superficie); border-radius: var(--raggio); padding: 14px 16px; margin-bottom: 10px; }
+.gelato-voto { float: right; margin-left: 12px; color: var(--voto); font-size: 26px; line-height: 1; font-weight: 750; font-variant-numeric: tabular-nums; }
 .gelato-gusti { display: flex; flex-wrap: wrap; gap: 2px 14px; font-weight: 650; font-size: 17px; overflow-wrap: anywhere; }
 .voto-letto { color: var(--voto); font-variant-numeric: tabular-nums; }
 .gelato-dettagli { color: var(--testo-tenue); font-size: 14px; margin: 4px 0 0; overflow-wrap: anywhere; }
@@ -106,21 +106,44 @@ textarea { resize: vertical; }
 .errore { color: var(--errore); font-size: 14px; margin: 6px 0 0; }
 .errore:empty, .nota:empty { display: none; }
 .scelte { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.scelta, .numero {
+.scelta {
   min-height: 50px; border-radius: var(--raggio); border: 1px solid var(--bordo); background: var(--superficie);
   color: var(--testo); font: 600 16px Inter, system-ui, sans-serif; cursor: pointer;
 }
 .scelta[aria-pressed="true"] { background: var(--azione); border-color: var(--azione); color: var(--su-azione); }
-.voti { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
-.numero { min-height: 46px; font-variant-numeric: tabular-nums; }
-.numero[aria-pressed="true"] { background: var(--voto); border-color: var(--voto); color: var(--su-voto); }
-.gusto { background: var(--superficie-alta); border-radius: var(--raggio); padding: 4px 4px 4px 14px; margin-bottom: 8px; }
-.gusto-riga { display: flex; align-items: center; gap: 4px; }
+.gusto { background: var(--superficie-alta); border-radius: var(--raggio); padding: 4px 14px 4px; margin-bottom: 8px; }
+.gusto-riga { display: flex; align-items: center; gap: 4px; margin-right: -10px; }
 .gusto-nome { flex: 1; font-weight: 600; overflow-wrap: anywhere; }
-.gusto-voto, .gusto-togli { min-height: 46px; min-width: 46px; border: 0; background: none; font: 650 15px Inter, system-ui, sans-serif; cursor: pointer; }
-.gusto-voto { color: var(--voto); padding: 0 10px; }
-.gusto-togli { color: var(--testo-tenue); font-size: 22px; }
-.gusto .voti { padding: 4px 10px 10px 0; }
+.gusto-togli { min-height: 46px; min-width: 46px; border: 0; background: none; font: 650 22px Inter, system-ui, sans-serif; cursor: pointer; color: var(--testo-tenue); }
+
+/* Voti */
+output { color: var(--testo-tenue); font-size: 14px; white-space: nowrap; }
+output.votato { color: var(--voto); font-size: 20px; font-weight: 750; font-variant-numeric: tabular-nums; }
+.voto-testa { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; min-height: 36px; }
+#voto-letto.votato { font-size: 28px; line-height: 1; }
+.cursore {
+  --traccia: 8px; --pomello: 28px;
+  -webkit-appearance: none; appearance: none; display: block; min-height: 46px; padding: 0; margin: 0;
+  background: none; border: 0; cursor: pointer; touch-action: pan-y; /* scorrere la pagina non cambia il voto */
+}
+.cursore::-webkit-slider-runnable-track {
+  height: var(--traccia); border-radius: 99px;
+  background: linear-gradient(to right, var(--voto) var(--pieno), var(--bordo) var(--pieno));
+}
+.cursore::-webkit-slider-thumb {
+  -webkit-appearance: none; width: var(--pomello); height: var(--pomello); border-radius: 50%;
+  margin-top: calc((var(--traccia) - var(--pomello)) / 2); background: var(--testo-tenue); border: 4px solid var(--superficie);
+}
+.cursore.votato::-webkit-slider-thumb { background: var(--voto); }
+.cursore::-moz-range-track { height: var(--traccia); border-radius: 99px; background: var(--bordo); }
+.cursore::-moz-range-progress { height: var(--traccia); border-radius: 99px; background: var(--voto); }
+.cursore::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: var(--testo-tenue); border: 4px solid var(--superficie); }
+.cursore.votato::-moz-range-thumb { background: var(--voto); }
+.campo-minore { margin-top: 8px; padding-left: 14px; border-left: 2px solid var(--bordo); }
+.campo-minore .etichetta { font-size: 14px; font-weight: 500; color: var(--testo-tenue); margin: 0; }
+.campo-minore .voto-testa { min-height: 24px; }
+.campo-minore output.votato { font-size: 16px; }
+.campo-minore .cursore { --traccia: 4px; --pomello: 24px; }
 
 /* Impostazioni */
 .scheda { background: var(--superficie); border-radius: var(--raggio); padding: 16px; margin-top: 14px; }
