@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  aggiungiGusti, bozzaDaGelato, chiaveNome, convertiDaFormato1, creaGelato, dataOraLocale, dataOraValida,
+  aggiungiGusti, bozzaDaGelato, chiaveNome, coloreVoto, convertiDaFormato1, creaGelato, dataOraLocale, dataOraValida,
   dividiPerMese, giorniRimasti, mediaVoti, segnaEliminato, soloSegno, togliEliminato,
   leggiPrezzo, nomeFormato, ordinaRecenti, pulisciNome, suggerisci, testoPrezzo, testoQuando,
 } from '../js/modello.js';
@@ -161,4 +161,11 @@ test('eliminazione: resta intero, si ripristina, dopo 30 giorni solo il segno', 
   const segno = soloSegno(via);
   assert.deepEqual(Object.keys(segno), ['id', 'eliminatoIl', 'modificatoIl']);
   assert.ok(segno.modificatoIl > via.modificatoIl && segno.modificatoIl < tornato.modificatoIl);
+});
+
+test('colore del voto: rosso, giallo a metà, verde, e ogni voto ha il suo', () => {
+  assert.equal(coloreVoto(1), 'rgb(240, 96, 77)');
+  assert.equal(coloreVoto(5.5), 'rgb(245, 196, 81)');
+  assert.equal(coloreVoto(10), 'rgb(95, 207, 106)');
+  assert.equal(new Set(Array.from({ length: 10 }, (_, i) => coloreVoto(i + 1))).size, 10);
 });

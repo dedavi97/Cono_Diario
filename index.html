@@ -39,13 +39,7 @@
       </div>
     </section>
 
-    <section id="statistiche" class="pagina" hidden>
-      <div class="vuoto">
-        <p class="vuoto-icona" aria-hidden="true">📊</p>
-        <h2>Statistiche in arrivo</h2>
-        <p>Useranno i gelati già segnati nel Diario.</p>
-      </div>
-    </section>
+    <section id="statistiche" class="pagina" hidden></section>
 
     <section id="nuovo" class="pagina sopra" hidden>
       <div class="sopra-testa"><h1 id="modulo-titolo">Nuovo gelato</h1><button class="tondo" data-chiudi type="button" aria-label="Chiudi"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
@@ -169,8 +163,15 @@
         </details>
         <details>
           <summary>Il diario e i filtri</summary>
-          <p>Il numero nell’anello è la <strong>media dei voti ai gusti</strong>; un trattino vuol dire che non hai dato voti. Tocca un gelato per vedere i singoli voti e correggerlo.</p>
+          <p>Il numero nell’anello è la <strong>media dei voti ai gusti</strong>; il colore va dal rosso (1) al verde (10) passando per il giallo, e un trattino vuol dire che non hai dato voti. Tocca un gelato per vedere i singoli voti e correggerlo.</p>
           <p>I filtri in alto mostrano un solo formato. Il totale accanto a ogni mese conta i gelati del filtro scelto, e la spesa solo quelli con il prezzo.</p>
+        </details>
+        <details>
+          <summary>Le statistiche</summary>
+          <p>Riguardano un anno alla volta: cambialo con le frecce in alto. Gli anni passati restano sempre consultabili.</p>
+          <p>Nei grafici dei mesi tocca una colonna per leggerne il valore.</p>
+          <p>La spesa conta solo i gelati con il prezzo; quelli offerti valgono 0. Il voto di una gelateria è la media dei voti ai gusti presi lì.</p>
+          <p>Le classifiche per voto chiedono un minimo di voti, scritto sotto ognuna: un solo 10 non basta per essere il migliore.</p>
         </details>
         <details>
           <summary>Eliminare e ripristinare</summary>

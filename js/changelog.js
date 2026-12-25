@@ -1,6 +1,15 @@
 // Novità mostrate nell'app, in parole semplici. La più recente per prima.
 export const NOVITA = [
   {
+    versione: '0.5.0',
+    nome: 'Tirare le somme',
+    data: '25 dicembre 2026',
+    voci: [
+      'Arrivano le Statistiche, un anno alla volta: numeri dell’anno, gusti, gelaterie, mesi e formati.',
+      'Il colore dei voti va dal rosso al verde, passando per il giallo.',
+    ],
+  },
+  {
     versione: '0.4.1',
     nome: 'Silenzio',
     data: '25 dicembre 2026',

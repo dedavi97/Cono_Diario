@@ -4,6 +4,7 @@ Dalla cartella del progetto: `npm test`. Nessuna libreria da installare.
 
 - `modello.test.js`: regole sui dati (nomi, prezzi, date, voti, campi obbligatori)
 - `progetto.test.js`: versione uguale ovunque, copia offline completa, dati toccati solo da `archivio.js`
+- `statistiche.test.js`: ogni statistica su dati finti, con risultati calcolati a mano
 - `sincronia.test.js`: unione tra telefono e account, con archivi finti
 - `browser.test.js`: l'app vera in un Chrome invisibile con profilo temporaneo (inserimento, archivio, errori, backup con `firebase_finto.js`, offline)
 

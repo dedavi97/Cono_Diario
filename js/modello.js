@@ -191,7 +191,7 @@ export function mediaVoti(gelato) {
   return voti.length ? Math.round((voti.reduce((a, v) => a + v, 0) / voti.length) * 10) / 10 : null;
 }
 
-const MESI_INTERI = ['Gennaio', 'Febbraio', 'Marzo', 'Aprile', 'Maggio', 'Giugno', 'Luglio', 'Agosto', 'Settembre', 'Ottobre', 'Novembre', 'Dicembre'];
+export const MESI_INTERI = ['Gennaio', 'Febbraio', 'Marzo', 'Aprile', 'Maggio', 'Giugno', 'Luglio', 'Agosto', 'Settembre', 'Ottobre', 'Novembre', 'Dicembre'];
 
 // Da una lista già ordinata ai mesi che la compongono, nello stesso ordine.
 // spesaCent è null se in quel mese nessun gelato ha il prezzo.
@@ -216,9 +216,25 @@ export function ordinaRecenti(gelati) {
   return [...gelati].sort((a, b) => confronta(a.quando, b.quando) || confronta(a.creatoIl, b.creatoIl));
 }
 
+export const testoEuro = (cent) => `${Math.floor(cent / 100)},${due(cent % 100)} €`;
+
 export function testoPrezzo(cent) {
   if (cent === null) return '';
-  return cent === 0 ? 'offerto' : `${Math.floor(cent / 100)},${due(cent % 100)} €`;
+  return cent === 0 ? 'offerto' : testoEuro(cent);
+}
+
+// 8.46 -> "8,5"   9 -> "9"
+export const testoDecimale = (n) => String(Math.round(n * 10) / 10).replace('.', ',');
+
+// Dal rosso (1) al verde (10) passando per il giallo a metà, con tutte le sfumature.
+const ROSSO = [240, 96, 77];
+const GIALLO = [245, 196, 81];
+const VERDE = [95, 207, 106];
+const META = 5.5;
+export function coloreVoto(voto) {
+  const v = Math.min(10, Math.max(1, voto));
+  const [da, a, quota] = v <= META ? [ROSSO, GIALLO, (v - 1) / (META - 1)] : [GIALLO, VERDE, (v - META) / (10 - META)];
+  return `rgb(${da.map((n, i) => Math.round(n + (a[i] - n) * quota)).join(', ')})`;
 }
 
 const GIORNI = ['dom', 'lun', 'mar', 'mer', 'gio', 'ven', 'sab'];

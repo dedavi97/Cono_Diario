@@ -397,6 +397,31 @@ test('backup: offline si continua, poi si mette in pari; uscendo i gelati restan
   assert.equal((await inArchivio()).length, 1);
 });
 
+test('statistiche: anno vuoto, dati finti, cambio anno, colonne', async () => {
+  await apri('#statistiche');
+  await visibile('statistiche');
+  assert.match(await b.esegui(`document.getElementById('statistiche').textContent`), /Nessun gelato nel/);
+  const attesi = await b.esegui(`(async () => {
+    const [{ gelatiFinti }, a, s] = await Promise.all([import('/demo/gelati_finti.js'), import('/js/archivio.js'), import('/js/statistiche.js')]);
+    const finti = gelatiFinti(new Date());
+    for (const g of finti) await a.salvaGelato(g);
+    const anno = new Date().getFullYear();
+    return [anno, anno - 1].map((x) => String(s.statisticheAnno(finti, x).numeri.gelati));
+  })()`);
+  await b.schermo(320, 640);
+  await apri('#statistiche');
+  await visibile('statistiche');
+  const primo = `document.querySelector('.riquadro-valore').textContent`;
+  assert.equal(await b.esegui(primo), attesi[0]);
+  assert.ok(await b.esegui(`document.documentElement.scrollWidth <= innerWidth`));
+  await b.schermo(390, 844);
+  await b.esegui(`document.querySelector('[aria-label="Anno precedente"]').click()`);
+  assert.equal(await b.esegui(primo), attesi[1]);
+  await b.esegui(`document.querySelectorAll('.colonna')[2].dispatchEvent(new MouseEvent('click'))`);
+  assert.match((await testi('.lettura'))[0], /^Marzo: /);
+  assert.deepEqual(b.errori, []);
+});
+
 test('filtri e mesi', async () => {
   await apri();
   await inserisci('Cono', 'Limone', { prezzo: '3,50' });

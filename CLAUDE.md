@@ -8,6 +8,9 @@ Vanilla HTML/CSS/JS, nessun framework, nessun build step, nessuna dipendenza da 
 - `js/version.js`: `APP_VERSION`, unico posto. Variabile globale perché la legge anche il service worker
 - `js/modello.js`: regole sui dati, solo funzioni pure
 - `js/archivio.js`: UNICO modulo che legge e scrive i dati (IndexedDB)
+- `js/statistiche.js`: calcoli delle statistiche, solo funzioni pure. `js/pagina-statistiche.js` li disegna (barre e SVG a mano)
+- `js/elementi.js`: pezzi di pagina comuni (anello del voto, colore)
+- `demo/gelati_finti.js`: gelati inventati per test e prove
 - `js/app.js`: schermate. Pagine scelte dall'hash dell'indirizzo
 - `js/sincronia.js`: come si uniscono telefono e account, senza sapere nulla di Firebase
 - `js/firebase.js`: UNICO modulo che parla con Firebase (progetto `cono-diario`)
@@ -47,7 +50,7 @@ Vanilla HTML/CSS/JS, nessun framework, nessun build step, nessuna dipendenza da 
 - **Push solo dopo conferma esplicita di Davide**, che prima prova in locale. Mai `git add -A`
 - Dati di prova solo in `demo/`, mai dati personali su git. Repo pubblico: nei commit si usa l'email noreply di GitHub (già impostata in questo repo; dopo un nuovo clone va reimpostata)
 - Davide non è uno sviluppatore: parole semplici ed esempi
-- UI nello stile di Frigo_Tracker (verde pistacchio per distinguerle): tema scuro, Baloo 2 per i titoli e Nunito per il resto, colori solo come variabili CSS, un colore un solo significato (verde = azione, giallo = voto, rosso = errore ed eliminazione), pulsanti di almeno 44 px
+- UI nello stile di Frigo_Tracker (verde pistacchio per distinguerle): tema scuro, Baloo 2 per i titoli e Nunito per il resto, colori solo come variabili CSS, un colore un solo significato (verde = azione, rosso-giallo-verde = voto tramite `coloreVoto()`, sempre con il numero accanto; blu = quantità nelle statistiche, rosso = errore ed eliminazione), pulsanti di almeno 44 px
 - Testi scritti dall'utente sempre con `textContent`, mai `innerHTML`
 
 ## Ambiente

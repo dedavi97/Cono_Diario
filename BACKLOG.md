@@ -2,8 +2,7 @@
 
 ## Tappe
 
-- **0.5.0** statistiche base (numeri chiave, gusti, gelaterie, mesi) e selettore anno
-- **0.6.0** statistiche avanzate (combinazioni, orari, serie, curiosità)
+- **0.6.0** statistiche avanzate (combinazioni, giorni e orari, serie e pause, curiosità, confronto con l'anno prima)
 
 ## Regole già decise per le statistiche
 

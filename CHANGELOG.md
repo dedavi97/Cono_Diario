@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.0 "Tirare le somme" (2026-12-25)
+
+- Statistiche per anno: numeri chiave, gusti (più mangiati, migliori, nuovi), gelaterie (più frequentate, migliore per gusto), gelati e spesa per mese, formati e voto alla cialda
+- Colore dei voti sfumato dal rosso al verde passando per il giallo
+
 ## 0.4.1 "Silenzio" (2026-12-25)
 
 - Tolta la notifica con "Annulla" dopo l'eliminazione: si ripristina dal filtro Eliminati

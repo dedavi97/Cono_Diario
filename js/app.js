@@ -1,7 +1,7 @@
 // Schermate e tocchi. I dati passano sempre da archivio.js, le regole da modello.js.
 import {
   FORMATI, formatoDaId, aggiungiGusti, bozzaDaGelato, creaGelato, dataOraLocale, dividiPerMese,
-  giorniRimasti, mediaVoti, nomeFormato, ordinaRecenti, suggerisci, testoPrezzo, testoQuando, togliEliminato,
+  giorniRimasti, mediaVoti, nomeFormato, ordinaRecenti, suggerisci, testoEuro, testoPrezzo, testoQuando, togliEliminato,
 } from './modello.js';
 import {
   leggiTutto, salvaGelato, eliminaGelati, svuotaVecchiEliminati, statoPersistenza, chiediPersistenza,
@@ -10,6 +10,8 @@ import {
   accedi, avviaAccount, caricaTutti, eliminaDaQui, esci, lasciaSoloQui, preparaAccesso, sincronizza, statoAccount,
 } from './account.js';
 import { NOVITA } from './changelog.js';
+import { anello, coloraVoto, crea } from './elementi.js';
+import { disegnaStatistiche } from './pagina-statistiche.js';
 
 const $ = (id) => document.getElementById(id);
 const PAGINE = ['diario', 'nuovo', 'statistiche', 'account', 'aiuto', 'da-caricare'];
@@ -27,15 +29,6 @@ let chiesto = false; // le tre scelte del primo accesso si aprono da sole una vo
 let visibili = QUANTI;
 let altezzaDiario = 0; // dove eri nella lista prima di aprire un gelato
 let guasto = false;
-
-// I testi scritti dall'utente passano sempre da textContent, mai da innerHTML.
-function crea(tag, classe, testo) {
-  const e = document.createElement(tag);
-  if (classe) e.className = classe;
-  if (testo !== undefined) e.textContent = testo;
-  if (tag === 'button') e.type = 'button';
-  return e;
-}
 
 /* ---------- Avviso in basso ---------- */
 
@@ -91,6 +84,7 @@ function mostraPagina() {
     else a.removeAttribute('aria-current');
   }
   if (pagina === 'diario') disegnaDiario();
+  if (pagina === 'statistiche') disegnaStatistiche($('statistiche'), gelati, new Date());
   if (pagina === 'nuovo') apriModulo(daModificare);
   if (pagina === 'da-caricare') disegnaDaCaricare();
   if (pagina === 'account') {
@@ -144,7 +138,7 @@ function disegnaDiario() {
     const testa = crea('div', 'mese');
     testa.append(crea('h2', '', mese.nome), crea('span', '', [
       mese.gelati.length === 1 ? '1 gelato' : `${mese.gelati.length} gelati`,
-      mese.spesaCent !== null && `${testoPrezzo(mese.spesaCent) === 'offerto' ? '0,00 €' : testoPrezzo(mese.spesaCent)}`,
+      mese.spesaCent !== null && testoEuro(mese.spesaCent),
     ].filter(Boolean).join(' · ')));
     const elenco = crea('ul', 'lista');
     elenco.append(...mese.gelati.slice(0, posto).map((g) => cartaGelato(g, adesso)));
@@ -170,23 +164,6 @@ function cartaGelato(g, adesso) {
   carta.append(anello(mediaVoti(g)), corpo);
   voce.append(carta);
   return voce;
-}
-
-// Anello pieno = 10. Al centro la media dei voti ai gusti.
-function anello(media) {
-  const GIRO = 2 * Math.PI * 20;
-  const contenitore = crea('div', media === null ? 'anello' : 'anello votato', media === null ? '–' : String(media).replace('.', ','));
-  contenitore.setAttribute('role', 'img');
-  contenitore.setAttribute('aria-label', media === null ? 'Senza voto' : `Media voti ${String(media).replace('.', ',')}`);
-  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  for (const parte of media === null ? [1] : [1, media / 10]) {
-    const cerchio = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-    for (const [k, v] of Object.entries({ cx: 24, cy: 24, r: 20, 'stroke-dasharray': `${GIRO * parte} ${GIRO}` })) cerchio.setAttribute(k, v);
-    if (!svg.children.length) cerchio.setAttribute('class', 'giro');
-    svg.append(cerchio);
-  }
-  contenitore.append(svg);
-  return contenitore;
 }
 
 function cartaEliminato(g, adesso) {
@@ -338,6 +315,8 @@ function cursoreVoto(nome, valore, letto, cambia) {
     letto.classList.toggle('votato', voto !== null);
     cursore.classList.toggle('votato', voto !== null);
     cursore.setAttribute('aria-valuetext', voto ?? 'senza voto');
+    coloraVoto(letto, voto);
+    coloraVoto(cursore, voto);
     cursore.style.setProperty('--pieno', `${cursore.value * 10}%`);
     return voto;
   };
@@ -611,6 +590,7 @@ await caricaDati();
 avviaOffline().catch(console.error);
 const ridisegna = () => {
   if (!$('diario').hidden) disegnaDiario();
+  if (!$('statistiche').hidden) disegnaStatistiche($('statistiche'), gelati, new Date());
   if (!$('account').hidden) disegnaBackup();
   disegnaTestata();
   const daScegliere = statoAccount().fase === 'da-confermare';

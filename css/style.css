@@ -13,7 +13,8 @@
   --azione-scura: #5fae68;
   --azione-velo: #8fd69424;
   --su-azione: #0b2210;
-  --voto: #f5c451;          /* voti */
+  --voto: #f5c451;          /* voti: rosso-giallo-verde, il colore esatto lo decide coloreVoto() */
+  --dato: #7fb3e6;          /* quantità nelle statistiche */
   --pericolo: #f0705c;      /* errori ed eliminazione */
   --pericolo-velo: #f0705c24;
   --raggio: 14px;
@@ -201,6 +202,41 @@ output.votato { color: var(--voto); font-size: 20px; font-weight: 750; font-vari
 .stato { font-weight: 700; font-size: 14px; color: var(--testo-tenue); white-space: nowrap; }
 .stato.attiva { color: var(--testo); }
 .versione { text-align: center; font-size: 13px; color: var(--testo-tenue); }
+
+/* Statistiche */
+.anno { display: flex; justify-content: center; align-items: center; gap: 22px; margin-bottom: 14px; }
+.anno h1 { font-size: 28px; min-width: 76px; text-align: center; }
+.anno .tondo { font: 600 26px/1 var(--titoli); }
+.anno .tondo:disabled { opacity: .35; cursor: default; }
+.riquadri { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+.riquadro { display: flex; flex-direction: column; padding: 12px 14px; background: var(--superficie); border: 1px solid var(--bordo); border-radius: var(--raggio); }
+.riquadro-valore { font: 700 27px/1.2 var(--titoli); }
+.riquadro-nome { font-weight: 600; }
+.riquadro-nota { font-size: 13.5px; color: var(--testo-tenue); }
+.parte { margin-top: 14px; }
+.parte + .parte { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--bordo); }
+.parte h3 { margin: 0 0 8px; font-size: 15px; font-weight: 700; color: var(--testo-tenue); }
+.classifica { list-style: none; margin: 0; padding: 0; }
+.voce-barra { margin-bottom: 12px; }
+.voce-testa { display: flex; justify-content: space-between; gap: 12px; }
+.voce-nome { font-weight: 700; overflow-wrap: anywhere; }
+.voce-valore { font-weight: 700; font-variant-numeric: tabular-nums; }
+.scheda .voce-dettagli { margin: 2px 0 0; font-size: 14px; }
+.binario { height: 8px; margin-top: 4px; }
+.barra { height: 100%; min-width: 4px; background: var(--dato); border-radius: 0 4px 4px 0; }
+.voce-voto { display: flex; align-items: center; gap: 14px; margin-bottom: 10px; }
+.gettoni { display: flex; flex-wrap: wrap; gap: 6px; }
+.altri { min-height: 44px; padding: 0; border: 0; background: none; color: var(--azione); font-size: 15px; font-weight: 700; cursor: pointer; }
+.scheda .lettura { margin: 0 0 6px; }
+.lettura strong { color: var(--testo); }
+.colonne { display: block; width: 100%; height: auto; stroke: none; }
+.colonne .base { stroke: var(--bordo); stroke-width: 1; }
+.colonna { cursor: pointer; }
+.colonna path { fill: var(--dato); opacity: .5; }
+.colonna.scelta-ora path { opacity: 1; }
+.colonna text { fill: var(--testo-tenue); font: 600 11px var(--corpo); text-anchor: middle; }
+.colonna.scelta-ora text { fill: var(--testo); font-weight: 800; }
+.colonna .tocco { fill: transparent; }
 
 /* Aiuto */
 .aiuto details { border-bottom: 1px solid var(--bordo); }
