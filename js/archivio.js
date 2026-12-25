@@ -1,7 +1,7 @@
 // UNICO modulo che legge e scrive i dati (IndexedDB).
 // Il resto dell'app usa solo le funzioni esportate qui: per cambiare tipo di
 // archivio un domani basta riscrivere questo file.
-import { TIPO_DATI, VERSIONE_DATI, convertiDaFormato1, segnoEliminato } from './modello.js';
+import { TIPO_DATI, VERSIONE_DATI, convertiDaFormato1, giorniRimasti, segnaEliminato, soloSegno } from './modello.js';
 
 // Nome proprio dell'app: le altre app su dedavi97.github.io condividono
 // lo stesso spazio del browser.
@@ -64,7 +64,7 @@ export async function leggiGelati() {
   return (await leggiTutto()).filter((g) => !g.eliminatoIl);
 }
 
-// Compresi i segni dei gelati eliminati: serve solo alla sincronizzazione.
+// Compresi gli eliminati: quelli recenti interi, degli altri solo il segno.
 export async function leggiTutto() {
   const db = await database();
   return attendi(db.transaction('gelati').objectStore('gelati').getAll());
@@ -73,7 +73,15 @@ export async function leggiTutto() {
 // Nuovo o modificato: a parità di id sostituisce quello esistente.
 export const salvaGelato = (gelato) => scrivi((tabella) => tabella.put(gelato));
 
-export const eliminaGelato = (id) => scrivi((tabella) => tabella.put(segnoEliminato(id, new Date())));
+export const eliminaGelati = (gelati) => scrivi((tabella) => {
+  for (const g of gelati) tabella.put(segnaEliminato(g, new Date()));
+});
+
+// Degli eliminati da più di 30 giorni tiene solo il segno.
+export async function svuotaVecchiEliminati(adesso = new Date()) {
+  const vecchi = (await leggiTutto()).filter((g) => g.eliminatoIl && g.gusti && giorniRimasti(g, adesso) <= 0);
+  if (vecchi.length) await scrivi((tabella) => { for (const g of vecchi) tabella.put(soloSegno(g)); });
+}
 
 // Gelati arrivati dall'account. Il confronto si rifà qui, al momento di scrivere:
 // una modifica fatta sul telefono durante la sincronizzazione non va persa.
@@ -86,7 +94,7 @@ export const accogliGelati = (gelati) => scrivi((tabella) => {
   }
 });
 
-// { uid, email, collegato, ultimaIl } oppure null
+// { uid, email, nome, foto, collegato, soloQui, ultimaIl } oppure null
 export async function leggiAccount() {
   const db = await database();
   return (await attendi(db.transaction('info').objectStore('info').get('account'))) ?? null;

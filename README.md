@@ -3,7 +3,7 @@
 Diario personale dei gelati: gusti, voti, gelaterie e statistiche per anno.
 Web app per il telefono (PWA), funziona anche offline.
 
-Versione attuale: **0.3.0**. Cosa c'è e cosa manca: [STATUS_REPORT.md](STATUS_REPORT.md).
+Versione attuale: **0.4.0**. Cosa c'è e cosa manca: [STATUS_REPORT.md](STATUS_REPORT.md).
 
 ## Uso
 
@@ -22,5 +22,5 @@ I gelati restano nel browser del dispositivo. Con il login Google, facoltativo, 
 
 ## Licenze
 
-Carattere Inter: SIL Open Font License 1.1, testo in `fonts/OFL.txt`.
+Caratteri Baloo 2 e Nunito: SIL Open Font License 1.1, testi in `fonts/`.
 Firebase JS SDK: Apache 2.0, testo in `js/vendor/firebase/LICENSE`.

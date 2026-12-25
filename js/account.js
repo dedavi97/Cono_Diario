@@ -1,16 +1,19 @@
 // Account facoltativo e backup: decide quando sincronizzare e ne tiene lo stato.
 // L'archivio del telefono resta quello principale: se la rete manca, l'app funziona uguale.
-import { accogliGelati, leggiAccount, leggiTutto, scriviAccount } from './archivio.js';
+import { accogliGelati, eliminaGelati, leggiAccount, leggiTutto, scriviAccount } from './archivio.js';
 import { dataOraLocale } from './modello.js';
 import { unisci } from './sincronia.js';
 import * as firebase from './firebase.js';
 
 const ATTESA_MASSIMA = 30000;
+const RICOLLEGA_DOPO = 60000; // Android addormenta i collegamenti delle app in secondo piano
 
-let account = null; // { uid, email, collegato, ultimaIl }
+let account = null; // { uid, email, nome, foto, collegato, soloQui: [id], ultimaIl }
 let fase = 'fermo'; // fermo | in-corso | da-confermare | offline | errore
-let daConfermare = 0;
+let daConfermare = []; // gelati che l'account non ha, al primo collegamento
 let messaggio = '';
+let archivio = null; // collegamento aperto con l'archivio online
+let occupato = false;
 let ancora = false; // qualcosa è cambiato mentre si sincronizzava
 let quandoCambia = () => {};
 let quandoArrivano = async () => {};
@@ -43,7 +46,13 @@ export async function avviaAccount({ cambia, arrivano }) {
   account = await leggiAccount();
   quandoCambia();
   addEventListener('online', () => sincronizza());
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) sincronizza(); });
+  addEventListener('offline', () => sincronizza());
+  let nascostaIl = 0;
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { nascostaIl = Date.now(); return; }
+    if (Date.now() - nascostaIl > RICOLLEGA_DOPO) scollega();
+    sincronizza();
+  });
   await sincronizza();
 }
 
@@ -61,7 +70,7 @@ export async function accedi() {
     passaA('errore', spiega(e));
     return;
   }
-  account = { ...utente, collegato: false, ultimaIl: null };
+  account = { ...utente, collegato: false, soloQui: [], ultimaIl: null };
   await scriviAccount(account);
   await sincronizza();
 }
@@ -74,47 +83,98 @@ export async function esci() {
     passaA('errore', spiega(e));
     return;
   }
+  scollega();
   account = null;
+  daConfermare = [];
   await scriviAccount(null);
   passaA('fermo');
 }
 
-// Senza account non fa nulla, quindi si può chiamare dopo ogni modifica.
-export async function sincronizza({ confermato = false } = {}) {
-  if (!account) return;
-  if (fase === 'in-corso') { ancora = true; return; }
-  if (!navigator.onLine) { passaA('offline'); return; }
+/* Le tre scelte per i gelati che stanno solo su questo dispositivo */
 
-  const usato = account;
+export async function caricaTutti() {
+  await collegato([]);
+}
+
+export async function lasciaSoloQui() {
+  await collegato(daConfermare.map((g) => g.id));
+}
+
+// Finiscono tra gli eliminati: per 30 giorni si possono ancora ripristinare.
+export async function eliminaDaQui() {
+  await eliminaGelati(daConfermare);
+  await quandoArrivano();
+  await collegato([]);
+}
+
+async function collegato(soloQui) {
+  account = { ...account, collegato: true, soloQui };
+  daConfermare = [];
+  await scriviAccount(account);
+  await sincronizza();
+}
+
+/* Sincronizzazione */
+
+function scollega() {
+  archivio?.chiudi();
+  archivio = null;
+}
+
+async function apriArchivio(uid) {
+  const utente = await firebase.utenteAttuale();
+  if (utente?.uid !== uid) throw Object.assign(new Error('Accesso scaduto'), { code: 'accesso-scaduto' });
+  account = { ...account, ...utente };
+  return firebase.collegaArchivio(uid, {
+    cambia: () => sincronizza({ inSilenzio: true }),
+    errore: (e) => { scollega(); fallito(e); },
+  });
+}
+
+function fallito(e) {
+  console.error(e);
+  if (['unavailable', 'scaduto'].includes(e.code) || !navigator.onLine) passaA('offline');
+  else passaA('errore', spiega(e));
+}
+
+// Senza account non fa nulla, quindi si può chiamare dopo ogni modifica.
+// inSilenzio: controllo dovuto a una novità online, lo stato cambia solo se serve.
+export async function sincronizza({ inSilenzio = false } = {}) {
+  if (!account) return;
+  if (occupato) { ancora = true; return; }
+  if (!navigator.onLine) { scollega(); passaA('offline'); return; }
+
+  const { uid } = account;
+  const uscito = () => account?.uid !== uid;
+  occupato = true;
   ancora = false;
-  passaA('in-corso');
-  let esito;
+  if (!inSilenzio) passaA('in-corso');
   try {
-    esito = await entro(ATTESA_MASSIMA, async () => {
-      const utente = await firebase.utenteAttuale();
-      if (utente?.uid !== usato.uid) throw Object.assign(new Error('Accesso scaduto'), { code: 'accesso-scaduto' });
+    const esito = await entro(ATTESA_MASSIMA, async () => {
+      archivio ??= await apriArchivio(uid);
       return unisci({
         locale: { leggi: leggiTutto, accogli: accogliGelati },
-        remoto: firebase.archivioRemoto(usato.uid),
-        collegato: usato.collegato || confermato,
+        remoto: archivio,
+        collegato: account.collegato,
+        soloQui: account.soloQui,
       });
     });
-    if (account !== usato) return; // nel frattempo sei uscito
+    if (uscito()) return;
     if (esito.scaricati) await quandoArrivano();
-    if (!esito.daConfermare) {
-      account = { ...usato, collegato: true, ultimaIl: dataOraLocale(new Date()) };
+    daConfermare = esito.daConfermare ?? [];
+    if (!esito.daConfermare && (!inSilenzio || esito.scaricati || esito.caricati)) {
+      account = { ...account, collegato: true, ultimaIl: dataOraLocale(new Date()) };
       await scriviAccount(account);
     }
+    passaA(daConfermare.length ? 'da-confermare' : 'fermo');
   } catch (e) {
-    if (account !== usato) return;
-    console.error(e);
-    if (['unavailable', 'scaduto'].includes(e.code) || !navigator.onLine) passaA('offline');
-    else passaA('errore', spiega(e));
+    scollega();
+    if (!uscito()) fallito(e);
     return;
+  } finally {
+    occupato = false;
   }
-  daConfermare = esito.daConfermare ?? 0;
-  passaA(daConfermare ? 'da-confermare' : 'fermo');
-  if (ancora) await sincronizza();
+  if (ancora) await sincronizza({ inSilenzio: true });
 }
 
 function entro(ms, lavoro) {

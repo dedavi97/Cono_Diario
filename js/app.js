@@ -1,18 +1,29 @@
 // Schermate e tocchi. I dati passano sempre da archivio.js, le regole da modello.js.
 import {
-  FORMATI, formatoDaId, aggiungiGusti, bozzaDaGelato, creaGelato, dataOraLocale,
-  nomeFormato, ordinaRecenti, suggerisci, testoPrezzo, testoQuando,
+  FORMATI, formatoDaId, aggiungiGusti, bozzaDaGelato, creaGelato, dataOraLocale, dividiPerMese,
+  giorniRimasti, mediaVoti, nomeFormato, ordinaRecenti, suggerisci, testoPrezzo, testoQuando, togliEliminato,
 } from './modello.js';
-import { leggiGelati, salvaGelato, eliminaGelato, statoPersistenza, chiediPersistenza } from './archivio.js';
-import { accedi, avviaAccount, esci, preparaAccesso, sincronizza, statoAccount } from './account.js';
+import {
+  leggiTutto, salvaGelato, eliminaGelati, svuotaVecchiEliminati, statoPersistenza, chiediPersistenza,
+} from './archivio.js';
+import {
+  accedi, avviaAccount, caricaTutti, eliminaDaQui, esci, lasciaSoloQui, preparaAccesso, sincronizza, statoAccount,
+} from './account.js';
 import { NOVITA } from './changelog.js';
 
 const $ = (id) => document.getElementById(id);
-const PAGINE = ['diario', 'nuovo', 'statistiche', 'impostazioni', 'aiuto', 'informazioni'];
+const PAGINE = ['diario', 'nuovo', 'statistiche', 'account', 'aiuto', 'da-caricare'];
+const FILTRI = [
+  ['tutti', 'Tutti'], ['cono', 'Coni'], ['coppetta', 'Coppette'], ['confezionato', 'Confezionati'], ['altro', 'Altro'], ['eliminati', 'Eliminati'],
+];
 const MODIFICA = 'modifica-'; // indirizzo #modifica-<id>: stesso modulo di "nuovo"
 const QUANTI = 30;
 
 let gelati = [];
+let eliminati = []; // ancora ripristinabili
+let filtro = 'tutti';
+let navigato = false; // c'è una pagina dell'app a cui tornare
+let chiesto = false; // le tre scelte del primo accesso si aprono da sole una volta sola
 let visibili = QUANTI;
 let altezzaDiario = 0; // dove eri nella lista prima di aprire un gelato
 let guasto = false;
@@ -61,6 +72,10 @@ function chiudiAvviso() {
 function mostraPagina() {
   const richiesta = location.hash.slice(1);
   const daModificare = richiesta.startsWith(MODIFICA) ? richiesta.slice(MODIFICA.length) : null;
+  if (richiesta === 'da-caricare' && !statoAccount().daConfermare.length) {
+    location.replace('#diario');
+    return;
+  }
   let pagina = daModificare ? 'nuovo' : PAGINE.includes(richiesta) ? richiesta : 'diario';
   if (guasto && ['diario', 'nuovo'].includes(pagina)) pagina = 'guasto';
   if (pagina === 'nuovo' && daModificare && !gelati.some((g) => g.id === daModificare)) {
@@ -68,13 +83,17 @@ function mostraPagina() {
     return;
   }
   for (const s of document.querySelectorAll('.pagina')) s.hidden = s.id !== pagina;
-  for (const a of document.querySelectorAll('nav a')) {
+  const sopra = $(pagina).classList.contains('sopra');
+  $('testata').hidden = sopra;
+  $('menu').hidden = sopra;
+  for (const a of document.querySelectorAll('#menu a')) {
     if (a.hash === `#${pagina}`) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   }
   if (pagina === 'diario') disegnaDiario();
   if (pagina === 'nuovo') apriModulo(daModificare);
-  if (pagina === 'impostazioni') {
+  if (pagina === 'da-caricare') disegnaDaCaricare();
+  if (pagina === 'account') {
     disegnaPersistenza();
     disegnaBackup();
     preparaAccesso();
@@ -83,39 +102,103 @@ function mostraPagina() {
   if (pagina === 'diario') altezzaDiario = 0;
 }
 
+// La X fa come il tasto "indietro" del telefono.
+function chiudiPagina() {
+  if (navigato) history.back();
+  else location.replace('#diario');
+}
+
 /* ---------- Diario ---------- */
+
+const VUOTI = {
+  tutti: ['Ancora nessun gelato', 'Tocca il pulsante + in basso per segnare il primo.'],
+  eliminati: ['Nessun gelato eliminato', 'I gelati eliminati restano qui per 30 giorni e si possono ripristinare.'],
+};
 
 function disegnaDiario() {
   const adesso = new Date();
-  $('conteggio').textContent = [
-    gelati.length === 1 ? '1 gelato' : gelati.length > 1 && `${gelati.length} gelati`,
-    (gelati.length > 0 || statoAccount().account) && riassuntoBackup(),
-  ].filter(Boolean).join(' · ');
-  $('diario-vuoto').hidden = gelati.length > 0;
-  $('mostra-altri').hidden = gelati.length <= visibili;
-  $('lista').replaceChildren(...gelati.slice(0, visibili).map((g) => cartaGelato(g, adesso)));
+  $('filtri').replaceChildren(...FILTRI.map(([id, nome]) => {
+    const b = crea('button', 'scelta', nome);
+    b.setAttribute('aria-pressed', filtro === id);
+    b.onclick = () => { filtro = id; visibili = QUANTI; disegnaDiario(); };
+    return b;
+  }));
+
+  const lista = filtro === 'eliminati' ? eliminati : filtro === 'tutti' ? gelati : gelati.filter((g) => g.formato === filtro);
+  const [titolo, testo] = VUOTI[gelati.length ? filtro : filtro === 'eliminati' ? filtro : 'tutti'] ?? ['Nessun gelato qui', 'Non ne hai ancora segnati di questo formato.'];
+  $('diario-vuoto').hidden = lista.length > 0;
+  $('vuoto-titolo').textContent = titolo;
+  $('vuoto-testo').textContent = testo;
+  $('mostra-altri').hidden = lista.length <= visibili;
+
+  if (filtro === 'eliminati') {
+    const elenco = crea('ul', 'lista');
+    elenco.append(...lista.slice(0, visibili).map((g) => cartaEliminato(g, adesso)));
+    $('mesi').replaceChildren(elenco);
+    return;
+  }
+  let posto = visibili;
+  const blocchi = [];
+  for (const mese of dividiPerMese(lista)) { // i totali contano tutto il mese, anche se la lista è tagliata
+    if (posto <= 0) break;
+    const testa = crea('div', 'mese');
+    testa.append(crea('h2', '', mese.nome), crea('span', '', [
+      mese.gelati.length === 1 ? '1 gelato' : `${mese.gelati.length} gelati`,
+      mese.spesaCent !== null && `${testoPrezzo(mese.spesaCent) === 'offerto' ? '0,00 €' : testoPrezzo(mese.spesaCent)}`,
+    ].filter(Boolean).join(' · ')));
+    const elenco = crea('ul', 'lista');
+    elenco.append(...mese.gelati.slice(0, posto).map((g) => cartaGelato(g, adesso)));
+    posto -= mese.gelati.length;
+    blocchi.push(testa, elenco);
+  }
+  $('mesi').replaceChildren(...blocchi);
 }
+
+const nomiGusti = (g) => g.gusti.map((x) => x.nome).join(', ');
 
 function cartaGelato(g, adesso) {
   const voce = crea('li');
   const carta = crea('a', 'gelato');
   carta.href = `#${MODIFICA}${g.id}`;
   carta.onclick = () => { altezzaDiario = scrollY; };
+  const corpo = crea('div', 'gelato-corpo');
+  const dettagli = crea('div', 'gelato-dettagli');
+  dettagli.append(crea('span', '', [testoQuando(g.quando, adesso), testoPrezzo(g.prezzoCent)].filter(Boolean).join(' · ')));
+  for (const testo of [nomeFormato(g), g.gelateria]) if (testo) dettagli.append(crea('span', 'etichetta-piccola', testo));
+  corpo.append(crea('div', 'gelato-gusti', nomiGusti(g)), dettagli);
+  if (g.note) corpo.append(crea('p', 'gelato-note', g.note));
+  carta.append(anello(mediaVoti(g)), corpo);
   voce.append(carta);
-  const gusti = crea('div', 'gelato-gusti');
-  for (const { nome, voto } of g.gusti) {
-    const gusto = crea('span', '', nome);
-    if (voto !== null) gusto.append(' ', crea('span', 'voto-letto', voto));
-    gusti.append(gusto);
-  }
-  carta.append(gusti);
+  return voce;
+}
 
-  const dettagli = crea('p', 'gelato-dettagli', [
-    testoQuando(g.quando, adesso), nomeFormato(g), g.gelateria, testoPrezzo(g.prezzoCent),
-  ].filter(Boolean).join(' · '));
-  if (g.votoCono !== null) dettagli.append(' · cialda ', crea('span', 'voto-letto', g.votoCono));
-  carta.append(dettagli);
-  if (g.note) carta.append(crea('p', 'gelato-note', g.note));
+// Anello pieno = 10. Al centro la media dei voti ai gusti.
+function anello(media) {
+  const GIRO = 2 * Math.PI * 20;
+  const contenitore = crea('div', media === null ? 'anello' : 'anello votato', media === null ? '–' : String(media).replace('.', ','));
+  contenitore.setAttribute('role', 'img');
+  contenitore.setAttribute('aria-label', media === null ? 'Senza voto' : `Media voti ${String(media).replace('.', ',')}`);
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  for (const parte of media === null ? [1] : [1, media / 10]) {
+    const cerchio = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    for (const [k, v] of Object.entries({ cx: 24, cy: 24, r: 20, 'stroke-dasharray': `${GIRO * parte} ${GIRO}` })) cerchio.setAttribute(k, v);
+    if (!svg.children.length) cerchio.setAttribute('class', 'giro');
+    svg.append(cerchio);
+  }
+  contenitore.append(svg);
+  return contenitore;
+}
+
+function cartaEliminato(g, adesso) {
+  const voce = crea('li', 'gelato');
+  const corpo = crea('div', 'gelato-corpo');
+  const giorni = giorniRimasti(g, adesso);
+  const dettagli = crea('div', 'gelato-dettagli');
+  dettagli.append(crea('span', '', testoQuando(g.quando, adesso)), crea('span', 'etichetta-piccola', giorni === 1 ? 'ancora 1 giorno' : `ancora ${giorni} giorni`));
+  corpo.append(crea('div', 'gelato-gusti', nomiGusti(g)), dettagli);
+  const b = crea('button', 'pulsante secondario', 'Ripristina');
+  b.onclick = () => ripristina(g);
+  voce.append(corpo, b);
   return voce;
 }
 
@@ -299,6 +382,7 @@ async function salva() {
   if (!gelato) return;
   if (!await scriviDati(() => salvaGelato(gelato), 'Non sono riuscito a salvare. Quello che hai scritto è ancora qui: riprova.')) return;
   gelati = ordinaRecenti([...gelati.filter((g) => g.id !== gelato.id), gelato]);
+  if (filtro !== gelato.formato) filtro = 'tutti'; // quello che hai salvato si deve vedere
   chiudiModulo(chiave);
   avvisa(originale ? 'Modifiche salvate.' : 'Gelato salvato.');
   sincronizza();
@@ -307,19 +391,17 @@ async function salva() {
 
 async function elimina() {
   const { chiave, originale } = modulo;
-  if (!await scriviDati(() => eliminaGelato(originale.id), 'Non sono riuscito a eliminare. Il gelato è ancora qui: riprova.')) return;
-  gelati = gelati.filter((g) => g.id !== originale.id);
+  if (!await scriviDati(() => eliminaGelati([originale]), 'Non sono riuscito a eliminare. Il gelato è ancora qui: riprova.')) return;
+  await rileggi();
   chiudiModulo(chiave);
   avvisa('Gelato eliminato.', { nome: 'Annulla', fai: () => ripristina(originale) }, 10);
   sincronizza();
 }
 
-async function ripristina(originale) {
-  // Nuova data di modifica: deve vincere sull'eliminazione, anche nell'account.
-  const gelato = { ...originale, modificatoIl: new Date().toISOString() };
-  const riprova = { nome: 'Riprova', fai: () => ripristina(originale) };
-  if (!await scriviDati(() => salvaGelato(gelato), 'Non sono riuscito a ripristinare il gelato.', riprova)) return;
-  gelati = ordinaRecenti([...gelati.filter((g) => g.id !== gelato.id), gelato]);
+async function ripristina(gelato) {
+  const riprova = { nome: 'Riprova', fai: () => ripristina(gelato) };
+  if (!await scriviDati(() => salvaGelato(togliEliminato(gelato, new Date())), 'Non sono riuscito a ripristinare il gelato.', riprova)) return;
+  await rileggi();
   if (!$('diario').hidden) disegnaDiario();
   avvisa('Gelato ripristinato.');
   sincronizza();
@@ -358,12 +440,27 @@ async function attivaPersistenza() {
   disegnaPersistenza();
 }
 
-// Poche parole in cima al Diario: si vede subito se la copia online è a posto.
-function riassuntoBackup() {
+// Sotto il nome dell'app: si vede subito se la copia online è a posto.
+function disegnaTestata() {
   const { account, fase } = statoAccount();
-  if (!account) return 'senza backup';
-  return { 'in-corso': 'backup in corso', 'da-confermare': 'backup da confermare', offline: 'backup in attesa di rete', errore: 'backup fermo' }[fase]
-    ?? 'backup aggiornato';
+  $('stato-breve').textContent = !account ? 'senza backup'
+    : { 'in-corso': 'backup in corso', 'da-confermare': 'backup da confermare', offline: 'backup in attesa di rete', errore: 'backup fermo' }[fase] ?? 'backup aggiornato';
+
+  const cerchio = $('apri-account');
+  cerchio.classList.toggle('iniziale', !!account);
+  if (!account) {
+    cerchio.innerHTML = '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.5 20c.8-3.6 3.8-5.5 7.5-5.5s6.7 1.9 7.5 5.5"/></svg>';
+    return;
+  }
+  const iniziale = (account.nome || account.email || '?').charAt(0).toUpperCase();
+  if (!account.foto || !navigator.onLine) { cerchio.textContent = iniziale; return; }
+  if (cerchio.querySelector('img')?.src === account.foto) return;
+  const foto = crea('img');
+  foto.alt = '';
+  foto.referrerPolicy = 'no-referrer';
+  foto.onerror = () => { cerchio.textContent = iniziale; };
+  foto.src = account.foto;
+  cerchio.replaceChildren(foto);
 }
 
 function disegnaBackup() {
@@ -373,20 +470,44 @@ function disegnaBackup() {
     : { 'in-corso': 'In corso', 'da-confermare': 'Da confermare', offline: 'In attesa di rete', errore: 'Fermo' }[fase] ?? '✓ Aggiornato';
   stato.classList.toggle('attiva', !!account && fase === 'fermo');
 
-  const righe = [];
-  if (account) righe.push(`Account: ${account.email}.`);
-  if (account?.ultimaIl) righe.push(`Ultima copia: ${testoQuando(account.ultimaIl, new Date())}.`);
-  if (fase === 'da-confermare') {
-    righe.push(daConfermare === 1 ? 'Su questo telefono c’è 1 gelato che non è nel tuo account.' : `Su questo telefono ci sono ${daConfermare} gelati che non sono nel tuo account.`);
-    righe.push('Se sono prove, eliminali dal Diario prima di caricare.');
-  }
-  if (messaggio) righe.push(messaggio);
-  $('testo-backup').textContent = righe.join(' ');
+  const soloQui = gelati.filter((g) => account?.soloQui?.includes(g.id)).length;
+  $('testo-backup').textContent = [
+    account && `Account: ${account.email}.`,
+    account?.ultimaIl && `Ultima copia: ${testoQuando(account.ultimaIl, new Date())}.`,
+    daConfermare.length > 0 && `Gelati non ancora nel tuo account: ${daConfermare.length}.`,
+    soloQui > 0 && `Gelati tenuti solo qui: ${soloQui}.`,
+    messaggio,
+  ].filter(Boolean).join(' ');
 
   $('backup-accedi').hidden = !!account;
   $('backup-esci').hidden = !account;
-  $('backup-carica').hidden = fase !== 'da-confermare';
+  $('backup-scegli').hidden = fase !== 'da-confermare';
+  $('backup-solo-qui').hidden = !soloQui;
   $('backup-ora').hidden = !account || ['in-corso', 'da-confermare'].includes(fase);
+}
+
+function disegnaDaCaricare() {
+  const adesso = new Date();
+  $('elenco-da-caricare').replaceChildren(...statoAccount().daConfermare.map((g) => {
+    const voce = crea('li', '', nomiGusti(g));
+    voce.append(crea('span', '', testoQuando(g.quando, adesso).split(',')[0]));
+    return voce;
+  }));
+}
+
+async function scegli(operazione, fatto) {
+  const pulsanti = ['scelta-carica', 'scelta-lascia', 'scelta-elimina'].map($);
+  for (const b of pulsanti) b.disabled = true;
+  try {
+    await operazione();
+    if (location.hash === '#da-caricare') location.replace('#diario');
+    avvisa(typeof fatto === 'function' ? fatto() : fatto);
+  } catch (e) {
+    console.error(e);
+    avvisa('Non ci sono riuscito. Riprova.');
+  } finally {
+    for (const b of pulsanti) b.disabled = false;
+  }
 }
 
 function disegnaInformazioni() {
@@ -438,9 +559,17 @@ async function avviaOffline() {
 
 /* ---------- Avvio ---------- */
 
+async function rileggi() {
+  const tutti = await leggiTutto();
+  gelati = ordinaRecenti(tutti.filter((g) => !g.eliminatoIl));
+  eliminati = tutti.filter((g) => g.eliminatoIl && g.gusti && giorniRimasti(g, new Date()) > 0)
+    .sort((a, b) => (a.eliminatoIl < b.eliminatoIl ? 1 : -1));
+}
+
 async function caricaDati() {
   try {
-    gelati = ordinaRecenti(await leggiGelati());
+    await svuotaVecchiEliminati();
+    await rileggi();
     guasto = false;
   } catch (e) {
     console.error(e);
@@ -462,9 +591,15 @@ $('chiedi-persistenza').onclick = attivaPersistenza;
 $('riprova').onclick = caricaDati;
 $('backup-accedi').onclick = accedi;
 $('backup-esci').onclick = esci;
-$('backup-carica').onclick = () => sincronizza({ confermato: true });
+$('backup-scegli').onclick = () => { location.hash = 'da-caricare'; };
+$('backup-solo-qui').onclick = caricaTutti;
+$('scelta-carica').onclick = () => scegli(caricaTutti, () => (statoAccount().fase === 'fermo' ? 'Gelati caricati nel tuo account.' : 'Li carico appena possibile.'));
+$('scelta-lascia').onclick = () => scegli(lasciaSoloQui, 'Restano solo su questo dispositivo.');
+$('scelta-elimina').onclick = () => scegli(eliminaDaQui, 'Eliminati. Li trovi nel filtro Eliminati.');
+for (const b of document.querySelectorAll('[data-chiudi]')) b.onclick = chiudiPagina;
 $('backup-ora').onclick = () => sincronizza();
 addEventListener('hashchange', () => {
+  navigato = true;
   riordinaBozze();
   modulo = null;
   bozza = null;
@@ -472,13 +607,19 @@ addEventListener('hashchange', () => {
 });
 
 disegnaInformazioni();
+disegnaTestata();
 await caricaDati();
 avviaOffline().catch(console.error);
 const ridisegna = () => {
   if (!$('diario').hidden) disegnaDiario();
-  if (!$('impostazioni').hidden) disegnaBackup();
+  if (!$('account').hidden) disegnaBackup();
+  disegnaTestata();
+  const daScegliere = statoAccount().fase === 'da-confermare';
+  // Si apre da sola, ma mai sopra un gelato che stai scrivendo.
+  if (daScegliere && !chiesto && $('nuovo').hidden) { chiesto = true; location.hash = 'da-caricare'; }
+  if (!statoAccount().account) chiesto = false;
 };
 avviaAccount({
   cambia: ridisegna,
-  arrivano: async () => { gelati = ordinaRecenti(await leggiGelati()); ridisegna(); },
+  arrivano: async () => { await rileggi(); ridisegna(); },
 }).catch(console.error);

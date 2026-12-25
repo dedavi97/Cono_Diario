@@ -5,49 +5,50 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Cono Diario</title>
   <meta name="description" content="Diario personale dei gelati">
-  <meta name="theme-color" content="#111512">
+  <meta name="theme-color" content="#101211">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
-  <link rel="preload" href="fonts/Inter.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/Nunito.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/Baloo2.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/style.css">
   <script src="js/version.js"></script>
   <script type="module" src="js/app.js"></script>
 </head>
 <body>
-  <header class="testata">
+  <header class="testata" id="testata">
     <a class="marchio" href="#diario">
-      <span class="marchio-nome">Cono Diario</span>
-      <span class="marchio-versione" data-versione></span>
+      <img src="icons/icon-192.png" alt="" width="42" height="42">
+      <span><span class="marchio-nome">Cono Diario</span><span class="marchio-stato"><span data-versione></span> · <span id="stato-breve"></span></span></span>
     </a>
-    <nav class="menu-secondario" aria-label="Altre pagine">
-      <a href="#impostazioni" aria-label="Impostazioni">
-        <svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>
-      </a>
-      <a href="#aiuto" aria-label="Aiuto">
-        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.1.9-1.1 1.8M12 16.8v.1"/></svg>
-      </a>
-      <a href="#informazioni" aria-label="Informazioni">
-        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5v.1"/></svg>
-      </a>
+    <nav class="azioni" aria-label="Altre pagine">
+      <a class="tondo" href="#aiuto" aria-label="Aiuto"><svg viewBox="0 0 24 24"><path d="M9 9a3 3 0 1 1 4.3 2.7c-.9.5-1.3 1.1-1.3 2.1M12 17.5v.1"/></svg></a>
+      <a class="tondo" id="apri-account" href="#account" aria-label="Account e impostazioni"></a>
     </nav>
   </header>
 
   <main>
     <section id="diario" class="pagina" hidden>
-      <h1>Diario</h1>
-      <p class="sottotitolo" id="conteggio"></p>
-      <ul class="lista" id="lista"></ul>
+      <div class="filtri" id="filtri" role="group" aria-label="Filtra i gelati"></div>
+      <div id="mesi"></div>
       <button class="pulsante secondario" id="mostra-altri" type="button" hidden>Mostra altri</button>
       <div class="vuoto" id="diario-vuoto" hidden>
-        <p class="vuoto-titolo">Ancora nessun gelato</p>
-        <p>Tocca “Nuovo gelato” per segnare il primo.</p>
+        <p class="vuoto-icona" aria-hidden="true">🍦</p>
+        <h2 id="vuoto-titolo"></h2>
+        <p id="vuoto-testo"></p>
       </div>
-      <div class="barra-azione"><a class="pulsante primario" href="#nuovo">Nuovo gelato</a></div>
     </section>
 
-    <section id="nuovo" class="pagina" hidden>
-      <h1 id="modulo-titolo">Nuovo gelato</h1>
+    <section id="statistiche" class="pagina" hidden>
+      <div class="vuoto">
+        <p class="vuoto-icona" aria-hidden="true">📊</p>
+        <h2>Statistiche in arrivo</h2>
+        <p>Useranno i gelati già segnati nel Diario.</p>
+      </div>
+    </section>
+
+    <section id="nuovo" class="pagina sopra" hidden>
+      <div class="sopra-testa"><h1 id="modulo-titolo">Nuovo gelato</h1><button class="tondo" data-chiudi type="button" aria-label="Chiudi"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
 
       <div class="campo" data-campo="formato">
         <span class="etichetta" id="et-formato">Formato</span>
@@ -107,81 +108,97 @@
         <p class="errore" role="alert"></p>
       </div>
 
-      <button class="pulsante secondario elimina" id="elimina" type="button" hidden>Elimina gelato</button>
-
-      <div class="barra-azione"><button class="pulsante primario" id="salva" type="button">Salva gelato</button></div>
-    </section>
-
-    <section id="statistiche" class="pagina" hidden>
-      <h1>Statistiche</h1>
-      <div class="vuoto">
-        <p class="vuoto-titolo">Non ancora disponibili</p>
-        <p>Arrivano con la versione 0.4.0 e useranno i gelati già segnati nel Diario.</p>
+      <div class="barra-azione">
+        <button class="pulsante pericolo" id="elimina" type="button" hidden>Elimina</button>
+        <button class="pulsante primario" id="salva" type="button">Salva gelato</button>
       </div>
     </section>
 
-    <section id="impostazioni" class="pagina" hidden>
-      <h1>Impostazioni</h1>
+    <section id="da-caricare" class="pagina sopra" hidden>
+      <div class="sopra-testa"><h1>Gelati solo su questo dispositivo</h1></div>
+      <p>Questi gelati non sono nel tuo account. Cosa vuoi farne?</p>
+      <ul class="elenco" id="elenco-da-caricare"></ul>
+      <div class="pila">
+        <button class="pulsante primario" id="scelta-carica" type="button">Carica nel mio account</button>
+        <button class="pulsante secondario" id="scelta-lascia" type="button">Lascia solo qui</button>
+        <button class="pulsante pericolo" id="scelta-elimina" type="button">Elimina da qui</button>
+      </div>
+      <p class="nota">Eliminandoli li trovi ancora per 30 giorni nel filtro Eliminati.</p>
+    </section>
+
+    <section id="account" class="pagina sopra" hidden>
+      <div class="sopra-testa"><h1>Account e impostazioni</h1><button class="tondo" data-chiudi type="button" aria-label="Chiudi"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <div class="scheda">
+        <div class="scheda-testa"><h2>Backup nel tuo account</h2><span class="stato" id="stato-backup"></span></div>
+        <p>Tiene una copia dei gelati online, nel tuo account Google, e aggiorna gli altri tuoi dispositivi. Se perdi o cambi telefono, accedi e li ritrovi. È facoltativo: senza, i gelati stanno solo qui.</p>
+        <p id="testo-backup" class="nota" role="status"></p>
+        <div class="pila">
+          <button class="pulsante primario" id="backup-accedi" type="button" hidden>Accedi con Google</button>
+          <button class="pulsante primario" id="backup-scegli" type="button" hidden>Scegli cosa farne</button>
+          <button class="pulsante secondario" id="backup-solo-qui" type="button" hidden>Carica anche quelli</button>
+          <button class="pulsante secondario" id="backup-ora" type="button" hidden>Sincronizza ora</button>
+          <button class="pulsante secondario" id="backup-esci" type="button" hidden>Esci dall’account</button>
+        </div>
+      </div>
       <div class="scheda">
         <div class="scheda-testa"><h2>Protezione dei dati</h2><span class="stato" id="stato-persistenza"></span></div>
         <p>Chiede al browser di non cancellare da solo i gelati quando il telefono ha poco spazio. Se perdi il telefono o cancelli i dati di Chrome non basta: per quello c’è il backup.</p>
         <p class="nota" id="esito-persistenza" role="status"></p>
-        <button class="pulsante secondario" id="chiedi-persistenza" type="button" hidden>Attiva protezione</button>
+        <div class="pila"><button class="pulsante secondario" id="chiedi-persistenza" type="button" hidden>Attiva protezione</button></div>
       </div>
-      <div class="scheda">
-        <div class="scheda-testa"><h2>Backup nel tuo account</h2><span class="stato" id="stato-backup"></span></div>
-        <p>Tiene una copia dei gelati online, nel tuo account Google. Se perdi o cambi telefono, accedi e li ritrovi. È facoltativo: senza, i gelati stanno solo qui.</p>
-        <p id="testo-backup" class="nota" role="status"></p>
-        <div class="pulsanti">
-          <button class="pulsante secondario" id="backup-accedi" type="button" hidden>Accedi con Google</button>
-          <button class="pulsante secondario" id="backup-carica" type="button" hidden>Carica nell’account</button>
-          <button class="pulsante secondario" id="backup-ora" type="button" hidden>Sincronizza ora</button>
-          <button class="pulsante secondario" id="backup-esci" type="button" hidden>Esci</button>
-        </div>
-      </div>
+      <p class="versione">Cono Diario <span data-versione></span></p>
     </section>
 
-    <section id="aiuto" class="pagina testo" hidden>
-      <h1>Aiuto</h1>
-      <h2>Come funziona</h2>
-      <ol>
-        <li>Nel Diario tocca <strong>Nuovo gelato</strong>.</li>
-        <li>Scegli il formato e aggiungi almeno un gusto.</li>
-        <li>Tocca <strong>Salva gelato</strong>: compare in cima al Diario.</li>
-      </ol>
-      <p>Data e ora sono già impostate su adesso. Tutto il resto è facoltativo.</p>
-      <p>Con <strong>Altro</strong> puoi scrivere che cos’è, per esempio “Frappè” o “Granita”, oltre ai gusti.</p>
-      <h2>Gusti e voti</h2>
-      <p>Scrivi un gusto alla volta e tocca Aggiungi: compare con il suo cursore per il voto. Se hai fretta puoi scriverne più di uno separandoli con la virgola: “Fragola, limone”. Il voto si dà trascinando il cursore, da 1 a 10; tutto a sinistra vuol dire “senza voto”.</p>
-      <p>Ogni gusto ha il suo voto, qualunque sia il formato. Per coni e confezionati c’è anche, a parte, il voto alla cialda.</p>
-      <p>Per i confezionati scrivi il tipo generico, per esempio “Stecco alla panna”: così le statistiche li contano insieme, di qualunque marca siano. Se vuoi ricordare la marca, scrivila nelle note.</p>
-      <h2>Suggerimenti</h2>
-      <p>Sotto i campi trovi i nomi che hai già usato: toccane uno per inserirlo. Usare sempre lo stesso nome fa contare i gelati insieme. Maiuscole, spazi e accenti non fanno differenza.</p>
-      <h2>Modificare o eliminare</h2>
-      <p>Tocca un gelato nel Diario per aprirlo e correggerlo. In fondo c’è <strong>Elimina gelato</strong>: subito dopo hai 10 secondi per toccare <strong>Annulla</strong>, poi non si recupera più, nemmeno dal backup.</p>
-      <h2>Se esci senza salvare</h2>
-      <p>Quello che stavi scrivendo o modificando resta lì finché non chiudi l’app.</p>
-      <h2>Dove sono i dati</h2>
-      <p>Nel browser di questo telefono. Senza account non vengono inviati da nessuna parte: se cancelli i dati di Chrome o perdi il telefono, li perdi.</p>
-      <h2>Backup</h2>
-      <p>In Impostazioni puoi accedere con Google. Da quel momento i gelati vengono copiati anche online, su Firebase, un servizio di Google: solo il tuo account può leggerli.</p>
-      <p>La copia si aggiorna da sola a ogni modifica e quando apri l’app. Senza connessione continui a usarla: si mette in pari appena torna la rete. Lo stato si legge in cima al Diario.</p>
-      <p>Su un telefono nuovo installa l’app, accedi con lo stesso account e i gelati tornano. Se modifichi lo stesso gelato su due dispositivi, vale la modifica più recente.</p>
-      <p>Il backup copia anche le eliminazioni. Se esci dall’account i gelati restano sia sul telefono sia online, ma non si aggiornano più tra loro.</p>
-      <h2>Uso senza connessione</h2>
-      <p>Dopo la prima apertura l’app funziona anche offline. Per averla sulla home: menu di Chrome, poi “Aggiungi a schermata Home” o “Installa app”.</p>
-      <h2>Non c’è ancora</h2>
-      <p>Le statistiche arrivano dalla 0.4.0.</p>
-    </section>
-
-    <section id="informazioni" class="pagina testo" hidden>
-      <h1>Informazioni</h1>
-      <p><strong>Cono Diario</strong> è un diario dei gelati: il cono, più il diario in cui lo segni.</p>
-      <p>Versione <strong data-versione></strong> <span id="data-release"></span></p>
-      <h2>Novità</h2>
-      <div id="novita"></div>
-      <h2>Credits</h2>
-      <p>Ideata da Davide, scritta con Claude Code. Carattere Inter di The Inter Project Authors, licenza SIL Open Font License 1.1. Backup con Firebase di Google, licenza Apache 2.0.</p>
+    <section id="aiuto" class="pagina sopra" hidden>
+      <div class="sopra-testa"><h1>Come funziona</h1><button class="tondo" data-chiudi type="button" aria-label="Chiudi"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <div class="aiuto">
+        <details open>
+          <summary>Cos’è Cono Diario</summary>
+          <p>Un diario dei gelati: segni cosa hai mangiato, dai un voto ai gusti e ritrovi tutto diviso per mese. Il nome dice proprio questo: il cono, più il diario in cui lo segni.</p>
+        </details>
+        <details>
+          <summary>Segnare un gelato</summary>
+          <p>Tocca il pulsante <strong>+</strong>, scegli il formato e aggiungi almeno un gusto. Data e ora sono già impostate su adesso; tutto il resto è facoltativo.</p>
+          <p>Scrivi un gusto alla volta e tocca Aggiungi: compare con il suo cursore per il voto, da 1 a 10. Tutto a sinistra vuol dire “senza voto”. Per coni e confezionati c’è anche, a parte, il voto alla cialda.</p>
+          <p>Per i confezionati scrivi il tipo generico, per esempio “Stecco alla panna”: così le statistiche li contano insieme, di qualunque marca siano. Con <strong>Altro</strong> puoi scrivere che cos’è, per esempio “Frappè”.</p>
+          <p>Se esci senza salvare, quello che stavi scrivendo resta lì finché non chiudi l’app.</p>
+        </details>
+        <details>
+          <summary>Suggerimenti</summary>
+          <p>Sotto i campi trovi i nomi che hai già usato: toccane uno per inserirlo. Usare sempre lo stesso nome fa contare i gelati insieme. Maiuscole, spazi e accenti non fanno differenza.</p>
+        </details>
+        <details>
+          <summary>Il diario e i filtri</summary>
+          <p>Il numero nell’anello è la <strong>media dei voti ai gusti</strong>; un trattino vuol dire che non hai dato voti. Tocca un gelato per vedere i singoli voti e correggerlo.</p>
+          <p>I filtri in alto mostrano un solo formato. Il totale accanto a ogni mese conta i gelati del filtro scelto, e la spesa solo quelli con il prezzo.</p>
+        </details>
+        <details>
+          <summary>Eliminare e ripristinare</summary>
+          <p>Apri il gelato e tocca <strong>Elimina</strong>. Puoi annullare subito, oppure ritrovarlo nel filtro <strong>Eliminati</strong> e ripristinarlo entro 30 giorni. Dopo non si recupera più, nemmeno dal backup.</p>
+        </details>
+        <details>
+          <summary>Account e backup</summary>
+          <p>Tocca il cerchio in alto a destra per accedere con Google. È facoltativo: senza, i gelati stanno solo nel browser di questo telefono e li perdi se cancelli i dati di Chrome o perdi il telefono.</p>
+          <p>Con l’account i gelati vengono copiati anche online, su Firebase, un servizio di Google: solo il tuo account può leggerli. Gli altri tuoi dispositivi si aggiornano da soli, anche mentre li guardi.</p>
+          <p>Se al primo accesso ci sono gelati solo su questo telefono, scegli tu: caricarli, lasciarli solo qui o eliminarli.</p>
+          <p>Senza connessione continui a usare l’app: si mette in pari appena torna la rete. Lo stato si legge sotto il nome, in alto. Se modifichi lo stesso gelato su due dispositivi, vale la modifica più recente.</p>
+          <p>Se esci dall’account i gelati restano sia sul telefono sia online, ma non si aggiornano più tra loro.</p>
+        </details>
+        <details>
+          <summary>Installazione e uso senza rete</summary>
+          <p>Dopo la prima apertura l’app funziona anche offline. Per averla sulla home: menu di Chrome, poi “Aggiungi a schermata Home” o “Installa app”.</p>
+        </details>
+        <details>
+          <summary>Novità</summary>
+          <div id="novita"></div>
+        </details>
+        <details>
+          <summary>Informazioni</summary>
+          <p>Versione <strong data-versione></strong> <span id="data-release"></span></p>
+          <p>Ideata da Davide, scritta con Claude Code.</p>
+          <p>Caratteri Baloo 2 e Nunito, licenza SIL Open Font License 1.1. Backup con Firebase di Google, licenza Apache 2.0.</p>
+        </details>
+      </div>
     </section>
 
     <section id="guasto" class="pagina" hidden>
@@ -196,13 +213,10 @@
     <button id="avviso-azione" type="button" hidden></button>
   </div>
 
-  <nav class="menu" aria-label="Menu principale">
-    <a href="#diario">
-      <svg viewBox="0 0 24 24"><path d="M7 11a5 5 0 1 1 10 0M6 11h12l-6 10z"/></svg>Diario
-    </a>
-    <a href="#statistiche">
-      <svg viewBox="0 0 24 24"><path d="M5 20v-7M12 20V5M19 20v-10"/></svg>Statistiche
-    </a>
+  <nav class="menu" id="menu" aria-label="Menu principale">
+    <a href="#diario">Diario</a>
+    <a class="aggiungi" href="#nuovo" aria-label="Nuovo gelato"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></a>
+    <a href="#statistiche">Statistiche</a>
   </nav>
 </body>
 </html>

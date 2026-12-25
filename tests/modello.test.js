@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   aggiungiGusti, bozzaDaGelato, chiaveNome, convertiDaFormato1, creaGelato, dataOraLocale, dataOraValida,
+  dividiPerMese, giorniRimasti, mediaVoti, segnaEliminato, soloSegno, togliEliminato,
   leggiPrezzo, nomeFormato, ordinaRecenti, pulisciNome, suggerisci, testoPrezzo, testoQuando,
 } from '../js/modello.js';
 
@@ -131,4 +132,33 @@ test('date leggibili, anche a cavallo dell’anno', () => {
   assert.equal(testoQuando('2026-07-03T18:00', adesso), 'ven 3 lug, 18:00');
   assert.equal(testoQuando('2025-07-03T18:00', adesso), 'gio 3 lug 2025, 18:00');
   assert.equal(testoQuando('2025-12-31T22:00', new Date(2026, 0, 1, 1)), 'Ieri, 22:00');
+});
+
+test('media dei voti: solo i gusti votati, un decimale', () => {
+  const m = (...voti) => mediaVoti({ gusti: voti.map((voto) => ({ nome: 'x', voto })) });
+  assert.equal(m(9, 8), 8.5);
+  assert.equal(m(9, null), 9);
+  assert.equal(m(7, 7, 8), 7.3);
+  assert.equal(m(null), null);
+});
+
+test('mesi: ordine, conteggio e spesa', () => {
+  const g = (quando, prezzoCent) => ({ quando, prezzoCent });
+  const mesi = dividiPerMese([g('2026-07-10T10:00', 350), g('2026-07-01T00:00', null), g('2026-06-30T23:59', null), g('2025-07-01T10:00', 0)]);
+  assert.deepEqual(mesi.map((m) => [m.nome, m.gelati.length, m.spesaCent]), [['Luglio 2026', 2, 350], ['Giugno 2026', 1, null], ['Luglio 2025', 1, 0]]);
+});
+
+test('eliminazione: resta intero, si ripristina, dopo 30 giorni solo il segno', () => {
+  const { gelato } = crea();
+  const via = segnaEliminato(gelato, new Date(2026, 6, 11));
+  assert.deepEqual(via.gusti, gelato.gusti);
+  assert.equal(giorniRimasti(via, new Date(2026, 6, 11)), 30);
+  assert.ok(giorniRimasti(via, new Date(2026, 7, 9)) > 0);
+  assert.ok(giorniRimasti(via, new Date(2026, 7, 10)) <= 0);
+  const tornato = togliEliminato(via, new Date(2026, 6, 12));
+  assert.ok(!('eliminatoIl' in tornato));
+  assert.ok(tornato.modificatoIl > via.modificatoIl);
+  const segno = soloSegno(via);
+  assert.deepEqual(Object.keys(segno), ['id', 'eliminatoIl', 'modificatoIl']);
+  assert.ok(segno.modificatoIl > via.modificatoIl && segno.modificatoIl < tornato.modificatoIl);
 });

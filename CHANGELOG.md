@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.0 "Aria di frigo" (2026-12-25)
+
+- Interfaccia nello stile di Frigo_Tracker: testata con stato del backup e account, anello con la media dei voti, filtri per formato, pulsante "+" centrale, aiuto a sezioni; font Baloo 2 e Nunito
+- Diario diviso per mese con numero di gelati e spesa
+- Eliminati ripristinabili per 30 giorni
+- Sincronizzazione in tempo reale tra dispositivi
+- Primo accesso: elenco dei gelati solo locali e tre scelte (carica, lascia solo qui, elimina)
+
 ## 0.3.0 "Scorta" (2026-12-25)
 
 - Backup facoltativo: login Google e sincronizzazione con Firebase

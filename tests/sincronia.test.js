@@ -31,7 +31,7 @@ test('eliminazioni: valgono se più recenti, e i segni inutili non viaggiano', (
 
 test('al primo collegamento chiede conferma e non tocca nulla', async () => {
   const x = archivi([g('a', '1')], [g('b', '1')]);
-  assert.deepEqual(await unisci({ ...x, collegato: false }), { daConfermare: 1 });
+  assert.deepEqual(await unisci({ ...x, collegato: false }), { daConfermare: [g('a', '1')] });
   assert.deepEqual([x.a.size, x.b.size], [1, 1]);
   assert.deepEqual(await unisci({ ...x, collegato: true }), { scaricati: 1, caricati: 1 });
   assert.deepEqual([x.a.size, x.b.size], [2, 2]);
@@ -51,4 +51,15 @@ test('dati online di un’app più nuova o senza versione: si ferma senza toccar
     await assert.rejects(unisci({ ...x, collegato: true }), { code: 'app-vecchia' });
     assert.deepEqual([x.a.size, x.b.size], [1, 1]);
   }
+});
+
+test('i gelati tenuti solo qui non partono, gli altri sì', async () => {
+  const x = archivi([g('a', '1'), g('b', '1')], []);
+  assert.deepEqual(await unisci({ ...x, collegato: true, soloQui: ['a'] }), { scaricati: 0, caricati: 1 });
+  assert.deepEqual([...x.b.keys()], ['b']);
+});
+
+test('un eliminato ancora ripristinabile arriva anche su un telefono nuovo', () => {
+  const intero = { ...via('a', '1'), gusti: [] };
+  assert.deepEqual(id(confronta([], [intero, via('b', '1')]).daScaricare), ['a']);
 });

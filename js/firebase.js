@@ -20,7 +20,7 @@ export function prepara() {
     const [app, auth, archivio] = await Promise.all([
       import('./vendor/firebase/firebase-app.js'),
       import('./vendor/firebase/firebase-auth.js'),
-      import('./vendor/firebase/firebase-firestore-lite.js'),
+      import('./vendor/firebase/firebase-firestore.js'),
     ]);
     const progetto = app.initializeApp(CONFIGURAZIONE);
     return { auth, archivio, accesso: auth.getAuth(progetto), db: archivio.getFirestore(progetto) };
@@ -28,7 +28,9 @@ export function prepara() {
   return caricamento;
 }
 
-const essenziale = (utente) => (utente ? { uid: utente.uid, email: utente.email } : null);
+const essenziale = (utente) => (utente ? {
+  uid: utente.uid, email: utente.email, nome: utente.displayName, foto: utente.photoURL,
+} : null);
 
 export async function utenteAttuale() {
   const { accesso } = await prepara();
@@ -49,15 +51,28 @@ export async function esci() {
   await auth.signOut(accesso);
 }
 
-export function archivioRemoto(uid) {
+// Collegamento in tempo reale. "cambia" arriva a ogni novità dopo il primo elenco;
+// "errore" vuol dire che il collegamento è caduto e va rifatto.
+export async function collegaArchivio(uid, { cambia, errore }) {
+  const { archivio, db } = await prepara();
+  const raccolta = archivio.collection(db, 'utenti', uid, 'gelati');
+  let ultimi = null;
+  let avvisa;
+  const primo = new Promise((ok, no) => { avvisa = { ok, no }; });
+  primo.catch(() => {}); // l'errore arriva comunque a chi chiama leggi()
+  const chiudi = archivio.onSnapshot(raccolta, { includeMetadataChanges: true }, (foto) => {
+    // Senza rete Firebase manda un elenco parziale o vuoto: preso per buono,
+    // sembrerebbe che nell'account non ci sia nulla.
+    if (foto.metadata.fromCache) return;
+    const eraPrimo = ultimi === null;
+    ultimi = foto.docs.map((d) => d.data());
+    if (eraPrimo) avvisa.ok();
+    else cambia();
+  }, (e) => { avvisa.no(e); errore(e); });
   return {
-    async leggi() {
-      const { archivio, db } = await prepara();
-      const risposta = await archivio.getDocs(archivio.collection(db, 'utenti', uid, 'gelati'));
-      return risposta.docs.map((d) => d.data());
-    },
+    chiudi,
+    async leggi() { await primo; return ultimi; },
     async scrivi(documenti) {
-      const { archivio, db } = await prepara();
       for (let i = 0; i < documenti.length; i += PER_VOLTA) {
         const gruppo = archivio.writeBatch(db);
         for (const d of documenti.slice(i, i + PER_VOLTA)) {

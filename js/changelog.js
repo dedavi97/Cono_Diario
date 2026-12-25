@@ -1,6 +1,18 @@
 // Novità mostrate nell'app, in parole semplici. La più recente per prima.
 export const NOVITA = [
   {
+    versione: '0.4.0',
+    nome: 'Aria di frigo',
+    data: '25 dicembre 2026',
+    voci: [
+      'Nuovo aspetto, parente stretto di Frigo Tracker: anello con la media dei voti, filtri, pulsante + al centro.',
+      'Il Diario è diviso per mese, con numero di gelati e spesa.',
+      'I gelati eliminati restano 30 giorni nel filtro Eliminati e si possono ripristinare.',
+      'Gli altri dispositivi si aggiornano in tempo reale.',
+      'Al primo accesso scegli cosa fare dei gelati che sono solo su quel dispositivo.',
+    ],
+  },
+  {
     versione: '0.3.0',
     nome: 'Scorta',
     data: '25 dicembre 2026',

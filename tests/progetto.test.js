@@ -34,7 +34,7 @@ test('solo archivio.js tocca i dati', () => {
 });
 
 test('le librerie Firebase non si caricano da internet', () => {
-  for (const f of ['auth', 'firestore-lite']) {
+  for (const f of ['auth', 'firestore']) {
     assert.match(leggi(`js/vendor/firebase/firebase-${f}.js`), /from ?"\.\/firebase-app\.js"/);
   }
 });

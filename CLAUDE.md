@@ -25,7 +25,7 @@ Vanilla HTML/CSS/JS, nessun framework, nessun build step, nessuna dipendenza da 
 - Campo facoltativo non compilato = `null`. Prezzo: `null` = non so, `0` = offerto
 - Si votano i singoli gusti (ogni formato) e, a parte, la cialda (`votoCono`, solo cono e confezionato, secondaria nella grafica). Niente voto complessivo: provato nella 0.1.2 e tolto su richiesta di Davide
 - `tipoAltro`: cos'è un gelato di formato "altro" ("Frappè"), altrimenti `null`
-- Di un gelato eliminato resta il segno `{ id, eliminatoIl, modificatoIl }`, che serve a eliminarlo anche online; `leggiGelati()` non lo restituisce
+- Un gelato eliminato resta intero con `eliminatoIl` per 30 giorni (ripristinabile), poi ne resta il segno `{ id, eliminatoIl, modificatoIl }`, che serve a eliminarlo anche altrove. `leggiGelati()` non restituisce gli eliminati, `leggiTutto()` sì
 - Online: `utenti/{uid}/gelati/{id}`, stesso gelato più `v` (versione del formato)
 - Voti interi 1-10, dati con un cursore (0 = senza voto, si salva `null`). Nei confezionati il gusto è il tipo generico ("Stecco alla panna"), non la marca, che va nelle note: le statistiche devono contarli insieme
 - Nomi uguali se coincide `chiaveNome()` (maiuscole, spazi e accenti ignorati)
@@ -34,8 +34,8 @@ Vanilla HTML/CSS/JS, nessun framework, nessun build step, nessuna dipendenza da 
 ## Backup
 
 - Come in Frigo_Tracker: login Google facoltativo, senza login l'app resta solo locale. Il telefono è l'archivio principale
-- Per ogni gelato vince `modificatoIl` più recente. Al primo collegamento si chiede conferma se il telefono ha gelati che l'account non ha
-- Si sincronizza all'avvio, dopo ogni modifica, al ritorno nell'app e quando torna la rete. Ogni volta si rileggono tutti i gelati: con le quote gratuite basta largamente
+- Per ogni gelato vince `modificatoIl` più recente. Al primo collegamento, se il dispositivo ha gelati che l'account non ha, si sceglie: carica, lascia solo qui (`soloQui` nell'account), elimina
+- Tempo reale con `onSnapshot`. Le risposte `fromCache` si ignorano: senza rete Firebase manda un elenco vuoto che sembrerebbe un account vuoto. Il collegamento si rifà quando torna la rete o dopo più di un minuto in secondo piano
 - I test usano `tests/firebase_finto.js`: il login vero si prova solo a mano
 
 ## Regole di lavoro
@@ -47,7 +47,7 @@ Vanilla HTML/CSS/JS, nessun framework, nessun build step, nessuna dipendenza da 
 - **Push solo dopo conferma esplicita di Davide**, che prima prova in locale. Mai `git add -A`
 - Dati di prova solo in `demo/`, mai dati personali su git. Repo pubblico: nei commit si usa l'email noreply di GitHub (già impostata in questo repo; dopo un nuovo clone va reimpostata)
 - Davide non è uno sviluppatore: parole semplici ed esempi
-- UI: tema scuro, Inter, colori solo come variabili CSS, un colore un solo significato (verde = azione, giallo = voto, rosso = errore), pulsanti di almeno 44 px
+- UI nello stile di Frigo_Tracker (verde pistacchio per distinguerle): tema scuro, Baloo 2 per i titoli e Nunito per il resto, colori solo come variabili CSS, un colore un solo significato (verde = azione, giallo = voto, rosso = errore ed eliminazione), pulsanti di almeno 44 px
 - Testi scritti dall'utente sempre con `textContent`, mai `innerHTML`
 
 ## Ambiente

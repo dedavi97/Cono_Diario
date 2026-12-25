@@ -2,8 +2,8 @@
 
 ## Tappe
 
-- **0.4.0** statistiche base (numeri chiave, gusti, gelaterie, mesi) e selettore anno
-- **0.5.0** statistiche avanzate (combinazioni, orari, serie, curiosità)
+- **0.5.0** statistiche base (numeri chiave, gusti, gelaterie, mesi) e selettore anno
+- **0.6.0** statistiche avanzate (combinazioni, orari, serie, curiosità)
 
 ## Regole già decise per le statistiche
 
@@ -16,6 +16,12 @@
 - Anno in corso: confronto con lo stesso periodo dell'anno prima
 - Un gelato dopo mezzanotte conta per il giorno nuovo
 - Formati: gli "altro" si suddividono per tipo (frappè, granita...)
+
+## Scartato con Davide
+
+- Duplicare un gelato (c'è in Frigo_Tracker, qui non serve)
+- Conferma prima di eliminare: bastano Annulla e il filtro Eliminati
+- Raggruppare i nomi uguali nel Diario: conta l'ordine delle date
 
 ## Idee
 

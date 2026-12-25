@@ -6,7 +6,8 @@ const COPIA = `${PREFISSO}v${APP_VERSION}`;
 const FILE = [
   './',
   'css/style.css',
-  'fonts/Inter.woff2',
+  'fonts/Baloo2.woff2',
+  'fonts/Nunito.woff2',
   'icons/icon-192.png',
   'icons/icon-512.png',
   'icons/icon-maskable-512.png',
@@ -19,7 +20,7 @@ const FILE = [
   'js/sincronia.js',
   'js/vendor/firebase/firebase-app.js',
   'js/vendor/firebase/firebase-auth.js',
-  'js/vendor/firebase/firebase-firestore-lite.js',
+  'js/vendor/firebase/firebase-firestore.js',
   'js/version.js',
   'manifest.json',
 ];

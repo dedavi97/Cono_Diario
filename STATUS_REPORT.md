@@ -1,17 +1,18 @@
 # Stato del progetto
 
-Versione **0.3.0**, 25 dicembre 2026.
+Versione **0.4.0**, 25 dicembre 2026.
 
 ## Funziona
 
-- Inserimento, modifica ed eliminazione annullabile, suggerimenti dai nomi già usati
-- Backup con login Google e sincronizzazione, provato da Davide sul PC con l'account vero
+- Inserimento, modifica, suggerimenti dai nomi già usati, filtri e mesi
+- Eliminati ripristinabili per 30 giorni
+- Backup con login Google e sincronizzazione in tempo reale (la 0.3.0 è stata provata con l'account vero; il tempo reale finora solo con un account finto)
 - Uso offline, avviso di aggiornamento, sito su GitHub Pages
 
 ## Da fare per chiudere la tappa
 
-- Prova del backup sul telefono e su altri dispositivi
+- Prova di Davide del tempo reale tra due dispositivi veri
 
 ## Limiti attuali
 
-- La pagina Statistiche è vuota (0.4.0)
+- La pagina Statistiche è vuota (0.5.0)

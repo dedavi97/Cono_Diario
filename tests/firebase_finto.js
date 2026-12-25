@@ -7,14 +7,20 @@ const controlla = () => {
 export const prepara = async () => {};
 export const utenteAttuale = async () => JSON.parse(localStorage.utente ?? 'null');
 export async function accedi() {
-  localStorage.utente = JSON.stringify({ uid: 'u1', email: 'prova@example.com' });
+  localStorage.utente = JSON.stringify({ uid: 'u1', email: 'prova@example.com', nome: 'Prova', foto: null });
   return utenteAttuale();
 }
 export async function esci() { delete localStorage.utente; }
-export const archivioRemoto = () => ({
-  async leggi() { controlla(); return Object.values(leggiTutti()); },
-  async scrivi(documenti) {
-    controlla();
-    localStorage.online = JSON.stringify({ ...leggiTutti(), ...Object.fromEntries(documenti.map((d) => [d.id, d])) });
-  },
-});
+// Un altro dispositivo si simula scrivendo in localStorage.online e lanciando "novita-online".
+export async function collegaArchivio(uid, { cambia }) {
+  addEventListener('novita-online', cambia);
+  return {
+    chiudi: () => removeEventListener('novita-online', cambia),
+    async leggi() { controlla(); return Object.values(leggiTutti()); },
+    async scrivi(documenti) {
+      controlla();
+      localStorage.online = JSON.stringify({ ...leggiTutti(), ...Object.fromEntries(documenti.map((d) => [d.id, d])) });
+      cambia();
+    },
+  };
+}

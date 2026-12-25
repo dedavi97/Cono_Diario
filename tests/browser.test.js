@@ -46,9 +46,9 @@ const inArchivio = () => b.esegui(`import('/js/archivio.js').then((a) => a.leggi
 test('inserimento completo, che resta dopo la riapertura', async () => {
   await apri();
   await visibile('diario-vuoto');
-  await clicca('a.primario');
+  await clicca('.aggiungi');
   await visibile('nuovo');
-  await clicca('.scelta', 'Cono');
+  await clicca('#formati .scelta', 'Cono');
   await scrivi('gusto', 'Pistacchio, Limone');
   await clicca('#aggiungi-gusto');
   await vota('.gusto .cursore', 8.7); // si ferma sull'intero
@@ -62,11 +62,12 @@ test('inserimento completo, che resta dopo la riapertura', async () => {
   await apri();
   await b.aspetta(`document.querySelectorAll('.gelato').length === 1`);
   const testo = await b.esegui(`document.querySelector('.gelato').innerText`);
-  for (const atteso of ['Pistacchio 9', 'Limone', '<b>Fragola</b>', 'Oggi', 'Cono', 'La Romana', '3,50 €', 'cialda 7']) {
+  for (const atteso of ['Pistacchio, Limone, <b>Fragola</b>', '9', 'Oggi', 'Cono', 'La Romana', '3,50 €']) {
     assert.ok(testo.includes(atteso), `${atteso} in: ${testo}`);
   }
   const [g, ...altri] = await inArchivio();
   assert.equal(altri.length, 0);
+  assert.equal(g.votoCono, 7);
   assert.deepEqual(g.gusti, [{ nome: 'Pistacchio', voto: 9 }, { nome: 'Limone', voto: null }, { nome: '<b>Fragola</b>', voto: null }]);
   assert.deepEqual(b.errori, []);
 });
@@ -82,7 +83,7 @@ test('senza i campi obbligatori non salva e spiega perché', async () => {
 test('voto al cono ed esempio di gusto seguono il formato', async () => {
   await apri('#nuovo');
   for (const [formato, atteso] of [['Cono', true], ['Coppetta', false], ['Confezionato', true], ['Altro', false]]) {
-    await clicca('.scelta', formato);
+    await clicca('#formati .scelta', formato);
     assert.equal(await b.esegui(`!document.getElementById('campo-voto-cono').hidden`), atteso, formato);
     const esempio = await b.esegui(`document.getElementById('gusto').placeholder`);
     assert.equal(esempio, formato === 'Confezionato' ? 'Es. Stecco alla panna' : 'Es. Pistacchio');
@@ -91,7 +92,7 @@ test('voto al cono ed esempio di gusto seguono il formato', async () => {
 
 test('cursore tutto a sinistra = senza voto', async () => {
   await apri('#nuovo');
-  await clicca('.scelta', 'Coppetta');
+  await clicca('#formati .scelta', 'Coppetta');
   await scrivi('gusto', 'Limone');
   await clicca('#aggiungi-gusto');
   await vota('.gusto .cursore', 6);
@@ -107,7 +108,7 @@ test('cursore tutto a sinistra = senza voto', async () => {
 const inserisci = async (formato, gusti, altro = {}) => {
   await b.esegui(`location.hash = 'nuovo'`);
   await visibile('nuovo');
-  await clicca('.scelta', formato);
+  await clicca('#formati .scelta', formato);
   await scrivi('gusto', gusti);
   for (const [id, testo] of Object.entries(altro)) await scrivi(id, testo);
   await clicca('#salva');
@@ -129,7 +130,7 @@ test('modifica: stesso gelato, dati nuovi, niente doppione', async () => {
   const dopo = await inArchivio();
   assert.equal(dopo.length, 1);
   assert.deepEqual([dopo[0].id, dopo[0].creatoIl, dopo[0].gusti[0].voto], [prima.id, prima.creatoIl, 10]);
-  assert.deepEqual(await testi('.gelato-gusti'), ['Limone 10']);
+  assert.deepEqual(await testi('.anello'), ['10']);
   assert.deepEqual(b.errori, []);
 });
 
@@ -139,15 +140,15 @@ test('bozza del nuovo gelato e modifica di un altro non si mescolano', async () 
   await b.esegui(`location.hash = 'nuovo'`);
   await visibile('nuovo');
   await scrivi('note', 'bozza nuova');
-  await clicca('.menu a', 'Diario');
+  await clicca('#nuovo [data-chiudi]');
   await visibile('diario');
   await clicca('.gelato');
   await visibile('nuovo');
   assert.equal(await b.esegui(`document.getElementById('note').value`), '');
   await scrivi('note', 'bozza modifica');
-  await clicca('.menu a', 'Diario');
+  await clicca('#nuovo [data-chiudi]');
   await visibile('diario');
-  await clicca('a.primario');
+  await clicca('.aggiungi');
   await visibile('nuovo');
   assert.equal(await b.esegui(`document.getElementById('note').value`), 'bozza nuova');
   assert.equal((await inArchivio())[0].note, null);
@@ -164,6 +165,17 @@ test('elimina e annulla: torna identico', async () => {
   assert.deepEqual(await inArchivio(), []);
   await clicca('#avviso-azione', 'Annulla');
   await b.aspetta(`document.querySelectorAll('.gelato').length === 1`);
+  // e si ritrova anche nel filtro Eliminati
+  await clicca('.gelato');
+  await visibile('nuovo');
+  await clicca('#elimina');
+  await visibile('diario-vuoto');
+  await clicca('#filtri .scelta', 'Eliminati');
+  assert.match((await testi('.gelato')).join(), /Limone, Fragola.*ancora 30 giorni/);
+  await clicca('.gelato button', 'Ripristina');
+  await visibile('diario-vuoto');
+  await clicca('#filtri .scelta', 'Tutti');
+  await b.aspetta(`document.querySelectorAll('a.gelato').length === 1`);
   const senzaData = (lista) => lista.map(({ modificatoIl, ...g }) => g);
   const dopo = await inArchivio();
   assert.deepEqual(senzaData(dopo), senzaData(prima));
@@ -186,12 +198,12 @@ test('"altro" si può specificare, e i nomi usati si ripropongono', async () => 
   await inserisci('Altro', 'Fragola', { tipoAltro: 'Frappè', gelateria: 'La Romana' });
   await inserisci('Confezionato', 'Stecco alla panna');
   assert.match((await testi('.gelato-dettagli')).join(), /Frappè/);
-  await clicca('a.primario');
+  await clicca('.aggiungi');
   await visibile('nuovo');
-  await clicca('.scelta', 'Confezionato');
+  await clicca('#formati .scelta', 'Confezionato');
   assert.deepEqual(await testi('#sugg-gusto button'), ['Stecco alla panna']);
   assert.equal(await b.esegui(`document.getElementById('campo-tipo-altro').hidden`), true);
-  await clicca('.scelta', 'Altro');
+  await clicca('#formati .scelta', 'Altro');
   assert.deepEqual(await testi('#sugg-gusto button'), ['Fragola']);
   await clicca('#sugg-tipoAltro button', 'Frappè');
   assert.equal(await b.esegui(`document.getElementById('tipoAltro').value`), 'Frappè');
@@ -210,9 +222,9 @@ test('uscendo senza salvare la bozza resta', async () => {
   await apri('#nuovo');
   await scrivi('gusto', 'Nocciola');
   await clicca('#aggiungi-gusto');
-  await clicca('.menu a', 'Diario');
+  await clicca('#nuovo [data-chiudi]');
   await visibile('diario');
-  await clicca('a.primario');
+  await clicca('.aggiungi');
   await visibile('nuovo');
   assert.equal(await b.esegui(`document.querySelector('.gusto-nome').textContent`), 'Nocciola');
   await clicca('#avviso-azione', 'Ricomincia');
@@ -221,7 +233,7 @@ test('uscendo senza salvare la bozza resta', async () => {
 
 test('se il salvataggio fallisce lo dice e non perde quello che c’è scritto', async () => {
   await apri('#nuovo');
-  await clicca('.scelta', 'Coppetta');
+  await clicca('#formati .scelta', 'Coppetta');
   await scrivi('gusto', 'Limone');
   await b.esegui(`IDBObjectStore.prototype.put = () => { throw new DOMException('pieno', 'QuotaExceededError'); }`);
   await clicca('#salva');
@@ -273,66 +285,146 @@ test('un archivio del formato 1 si converte da solo', async () => {
 const FINTO = readFileSync(new URL('firebase_finto.js', import.meta.url), 'utf8');
 const online = () => b.esegui(`Object.values(JSON.parse(localStorage.online ?? '{}'))`);
 const statoBackup = (testo) => b.aspetta(`document.getElementById('stato-backup').textContent.includes('${testo}')`);
-const conteggio = (testo) => b.aspetta(`document.getElementById('conteggio').textContent.includes('${testo}')`);
+const riassunto = (testo) => b.aspetta(`document.getElementById('stato-breve').textContent === '${testo}'`);
 const vaiA = async (pagina) => { await b.esegui(`location.hash = '${pagina}'`); await visibile(pagina); };
 
-test('backup: conferma iniziale, modifiche, eliminazione e telefono nuovo', async () => {
+const aspettaOnline = (condizione) => b.aspetta(`Object.values(JSON.parse(localStorage.online ?? '{}')).${condizione}`);
+const accediDaAccount = async () => { await vaiA('account'); await clicca('#backup-accedi'); };
+
+test('backup: scelta iniziale, modifiche, eliminazione e telefono nuovo', async () => {
   await b.sostituisci('js/firebase.js', FINTO);
   await apri();
   await inserisci('Cono', 'Limone');
-  await conteggio('senza backup');
-  await vaiA('impostazioni');
-  await clicca('#backup-accedi');
-  await statoBackup('Da confermare');
-  assert.deepEqual(await online(), [], 'prima della conferma non parte nulla');
-  await clicca('#backup-carica');
-  await statoBackup('Aggiornato');
+  await riassunto('senza backup');
+  await accediDaAccount();
+  await visibile('da-caricare'); // si apre da sola
+  assert.match((await testi('#elenco-da-caricare li')).join(), /Limone/);
+  assert.deepEqual(await online(), [], 'prima della scelta non parte nulla');
+  await clicca('#scelta-carica');
+  await visibile('diario');
+  await riassunto('backup aggiornato');
   assert.equal((await online()).length, 1);
 
   await inserisci('Altro', 'Menta', { tipoAltro: 'Granita' });
-  await b.aspetta(`Object.keys(JSON.parse(localStorage.online)).length === 2`);
+  await aspettaOnline('length === 2');
   await clicca('.gelato', 'Limone');
   await visibile('nuovo');
   await clicca('#elimina');
   await visibile('diario');
-  await b.aspetta(`Object.values(JSON.parse(localStorage.online)).some((g) => g.eliminatoIl)`);
-  await conteggio('backup aggiornato');
+  await aspettaOnline('some((g) => g.eliminatoIl)');
 
   // Telefono nuovo: archivio vuoto, stesso account
   await b.vai('about:blank');
   await b.invia('Storage.clearDataForOrigin', { origin: URL_APP.slice(0, -1), storageTypes: 'indexeddb' });
-  await apri('#impostazioni');
-  await visibile('impostazioni');
-  await clicca('#backup-accedi');
+  await apri();
+  await accediDaAccount();
   await statoBackup('Aggiornato');
   await vaiA('diario');
   assert.deepEqual(await testi('.gelato-gusti'), ['Menta']);
   assert.match((await testi('.gelato-dettagli'))[0], /Granita/);
+  await clicca('#filtri .scelta', 'Eliminati');
+  assert.deepEqual(await testi('.gelato-gusti'), ['Limone']);
   assert.deepEqual(b.errori, []);
+});
+
+test('backup: lasciare solo qui, ricordarselo, poi caricare', async () => {
+  await b.sostituisci('js/firebase.js', FINTO);
+  await apri();
+  await inserisci('Cono', 'Limone');
+  await accediDaAccount();
+  await visibile('da-caricare');
+  await clicca('#scelta-lascia');
+  await riassunto('backup aggiornato');
+  await inserisci('Cono', 'Menta');
+  await aspettaOnline('length === 1');
+  await apri();
+  await riassunto('backup aggiornato');
+  assert.equal(await b.esegui(`document.getElementById('da-caricare').hidden`), true, 'non lo richiede ogni volta');
+  assert.equal((await online()).length, 1);
+  await vaiA('account');
+  await clicca('#backup-solo-qui');
+  await aspettaOnline('length === 2');
+});
+
+test('backup: eliminare quelli solo qui li mette tra gli eliminati, non online', async () => {
+  await b.sostituisci('js/firebase.js', FINTO);
+  await apri();
+  await inserisci('Cono', 'Limone');
+  await accediDaAccount();
+  await visibile('da-caricare');
+  await clicca('#scelta-elimina');
+  await visibile('diario-vuoto');
+  await riassunto('backup aggiornato');
+  assert.deepEqual(await online(), []);
+  await clicca('#filtri .scelta', 'Eliminati');
+  await clicca('.gelato button', 'Ripristina');
+  await aspettaOnline('length === 1');
+});
+
+test('backup in tempo reale: le novità di un altro dispositivo compaiono da sole', async () => {
+  await b.sostituisci('js/firebase.js', FINTO);
+  await apri();
+  await accediDaAccount();
+  await statoBackup('Aggiornato');
+  await inserisci('Cono', 'Limone');
+  await aspettaOnline('length === 1');
+  await b.esegui(`{
+    const tutti = JSON.parse(localStorage.online);
+    const g = Object.values(tutti)[0];
+    tutti.altro = { ...g, id: 'altro', gusti: [{ nome: 'Nocciola', voto: 6 }] };
+    tutti[g.id] = { ...g, gusti: [{ nome: 'Limone', voto: 3 }], modificatoIl: '2999-01-01T00:00:00.000Z' };
+    localStorage.online = JSON.stringify(tutti);
+    dispatchEvent(new Event('novita-online'));
+  }`);
+  await b.aspetta(`document.querySelectorAll('a.gelato').length === 2`);
+  assert.deepEqual((await testi('.anello')).sort(), ['3', '6']);
 });
 
 test('backup: offline si continua, poi si mette in pari; uscendo i gelati restano', async () => {
   await b.sostituisci('js/firebase.js', FINTO);
-  await apri('#impostazioni');
-  await visibile('impostazioni');
-  await clicca('#backup-accedi');
+  await apri();
+  await accediDaAccount();
   await statoBackup('Aggiornato');
   await rete(false);
   await inserisci('Cono', 'Limone');
-  await conteggio('in attesa di rete');
+  await riassunto('backup in attesa di rete');
   assert.deepEqual(await online(), []);
   await rete(true);
-  await conteggio('backup aggiornato');
+  await riassunto('backup aggiornato');
   assert.equal((await online()).length, 1);
 
   await b.esegui(`localStorage.guasto = 'permission-denied'`);
-  await vaiA('impostazioni');
+  await vaiA('account');
   await clicca('#backup-ora');
   await statoBackup('Fermo');
   assert.match(await b.esegui(`document.getElementById('testo-backup').textContent`), /regole di Firestore/);
   await clicca('#backup-esci');
   await statoBackup('Non attivo');
   assert.equal((await inArchivio()).length, 1);
+});
+
+test('filtri e mesi', async () => {
+  await apri();
+  await inserisci('Cono', 'Limone', { prezzo: '3,50' });
+  await inserisci('Coppetta', 'Menta', { prezzo: '2,50' });
+  assert.match((await testi('.mese'))[0], /2 gelati · 6,00 €/);
+  await clicca('#filtri .scelta', 'Coppette');
+  assert.deepEqual(await testi('.gelato-gusti'), ['Menta']);
+  assert.match((await testi('.mese'))[0], /1 gelato · 2,50 €/);
+  await clicca('#filtri .scelta', 'Confezionati');
+  await visibile('diario-vuoto');
+});
+
+test('dopo 30 giorni degli eliminati resta solo il segno', async () => {
+  await apri();
+  await inserisci('Cono', 'Limone');
+  await b.esegui(`import('/js/archivio.js').then(async (a) => {
+    const [g] = await a.leggiGelati();
+    await a.salvaGelato({ ...g, eliminatoIl: '2020-01-01T00:00:00.000Z', modificatoIl: '2020-01-01T00:00:00.000Z' });
+  })`);
+  await apri();
+  const [segno] = await b.esegui(`import('/js/archivio.js').then((a) => a.leggiTutto())`);
+  assert.deepEqual(Object.keys(segno).sort(), ['eliminatoIl', 'id', 'modificatoIl']);
 });
 
 test('le librerie Firebase vere si caricano senza errori', async () => {
@@ -344,12 +436,12 @@ test('le librerie Firebase vere si caricano senza errori', async () => {
 test('ogni pagina si apre, mostra la versione e non esce dai bordi a 320 px', async () => {
   await b.schermo(320, 640);
   await apri();
-  for (const p of ['diario', 'nuovo', 'statistiche', 'impostazioni', 'aiuto', 'informazioni']) {
+  for (const p of ['diario', 'nuovo', 'statistiche', 'account', 'aiuto']) {
     await b.esegui(`location.hash = '${p}'`);
     await visibile(p);
     assert.ok(await b.esegui(`document.documentElement.scrollWidth <= innerWidth`), p);
   }
-  assert.match(await b.esegui(`document.querySelector('.marchio-versione').textContent`), /^v\d/);
+  assert.match(await b.esegui(`document.querySelector('.marchio-stato').textContent`), /^v\d+\.\d+\.\d+ · senza backup/);
   await b.schermo(390, 844);
   assert.deepEqual(b.errori, []);
 });
@@ -372,7 +464,7 @@ test('funziona offline e ricostruisce la copia se un’altra app la cancella', a
   try {
     await apri('?offline=1');
     await visibile('diario-vuoto');
-    assert.ok(await b.esegui(`document.fonts.load('16px Inter').then((f) => f.length > 0)`));
+    assert.ok(await b.esegui(`document.fonts.load('16px Nunito').then((f) => f.length > 0)`));
   } finally {
     server = await avviaServer(PORTA);
   }

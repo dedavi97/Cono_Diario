@@ -114,11 +114,29 @@ export function creaGelato(bozza, { id, adesso, creatoIl }) {
   };
 }
 
-// Di un gelato eliminato resta solo questo segno, che serve a eliminarlo anche
-// dall'account e dagli altri dispositivi.
-export function segnoEliminato(id, adesso) {
+// Un gelato eliminato resta intero per 30 giorni, così si può ripristinare.
+// Poi ne resta solo un segno, che serve a eliminarlo anche dagli altri dispositivi.
+export const GIORNI_ELIMINATI = 30;
+const UN_GIORNO = 24 * 60 * 60 * 1000;
+
+export function segnaEliminato(gelato, adesso) {
   const momento = adesso.toISOString();
-  return { id, eliminatoIl: momento, modificatoIl: momento };
+  return { ...gelato, eliminatoIl: momento, modificatoIl: momento };
+}
+
+// Nuova data di modifica: deve vincere sull'eliminazione, anche nell'account.
+export function togliEliminato({ eliminatoIl, ...gelato }, adesso) {
+  return { ...gelato, modificatoIl: adesso.toISOString() };
+}
+
+export function giorniRimasti(gelato, adesso) {
+  return Math.ceil(GIORNI_ELIMINATI - (adesso - new Date(gelato.eliminatoIl)) / UN_GIORNO);
+}
+
+// Un millisecondo in più e non "adesso": il segno si propaga, ma un ripristino
+// fatto nel frattempo su un altro dispositivo resta più recente e vince.
+export function soloSegno({ id, eliminatoIl, modificatoIl }) {
+  return { id, eliminatoIl, modificatoIl: new Date(Date.parse(modificatoIl) + 1).toISOString() };
 }
 
 // Formato 1 (fino alla 0.2.0): tipoAltro poteva mancare, "voto" era una prova poi tolta.
@@ -165,6 +183,31 @@ export function suggerisci(nomi, testo, { esclusi = [], quanti = 6 } = {}) {
     .sort((a, b) => a.posto - b.posto || b.volte - a.volte)
     .slice(0, quanti)
     .map((t) => t.nome);
+}
+
+// Media dei voti ai gusti, con un decimale. null se nessun gusto ha un voto.
+export function mediaVoti(gelato) {
+  const voti = gelato.gusti.map((x) => x.voto).filter((v) => v !== null);
+  return voti.length ? Math.round((voti.reduce((a, v) => a + v, 0) / voti.length) * 10) / 10 : null;
+}
+
+const MESI_INTERI = ['Gennaio', 'Febbraio', 'Marzo', 'Aprile', 'Maggio', 'Giugno', 'Luglio', 'Agosto', 'Settembre', 'Ottobre', 'Novembre', 'Dicembre'];
+
+// Da una lista già ordinata ai mesi che la compongono, nello stesso ordine.
+// spesaCent è null se in quel mese nessun gelato ha il prezzo.
+export function dividiPerMese(gelati) {
+  const mesi = new Map();
+  for (const g of gelati) {
+    const chiave = g.quando.slice(0, 7);
+    if (!mesi.has(chiave)) {
+      const [anno, mese] = chiave.split('-');
+      mesi.set(chiave, { nome: `${MESI_INTERI[mese - 1]} ${anno}`, gelati: [], spesaCent: null });
+    }
+    const m = mesi.get(chiave);
+    m.gelati.push(g);
+    if (g.prezzoCent !== null) m.spesaCent = (m.spesaCent ?? 0) + g.prezzoCent;
+  }
+  return [...mesi.values()];
 }
 
 // Dal più recente al più vecchio; a parità di minuto, prima l'ultimo inserito.
