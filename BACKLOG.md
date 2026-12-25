@@ -3,18 +3,19 @@
 ## Tappe
 
 - **0.2.0** modifica, eliminazione annullabile, autocompletamento di gusti e gelaterie
-- **0.3.0** backup. Inizio dell'uso vero
+- **0.3.0** backup con Firebase. Inizio dell'uso vero
 - **0.4.0** statistiche base (numeri chiave, gusti, gelaterie, mesi) e selettore anno
 - **0.5.0** statistiche avanzate (combinazioni, orari, serie, curiosità)
 
-## Da decidere prima della 0.3.0
+## Backup: deciso con Davide
 
-Davide ha chiesto "la stessa strategia di Frigo_Tracker". Lì è la sincronizzazione
-con Firebase e login Google facoltativo, non un file. Da confermare:
-- i gelati starebbero anche su un server Google: cambia la regola iniziale "niente online, niente Firebase"
-- se tenere anche esporta/importa in un file JSON (proposta: sì, protegge anche dagli errori
-  che la sincronizzazione copierebbe ovunque)
-- progetto Firebase nuovo, separato da quello di Frigo_Tracker
+Fino alla 0.2.x nessun backup. Poi Firebase come in Frigo_Tracker: login Google facoltativo
+e sincronizzazione; senza login l'app resta solo locale. Sostituisce esporta/importa in JSON
+previsto nel documento iniziale. Il momento lo sceglie Claude: 0.3.0, dopo modifica ed
+eliminazione (anche le eliminazioni vanno sincronizzate) e prima dell'uso vero.
+- Progetto Firebase nuovo, separato da quello di Frigo_Tracker: lo crea Davide, con istruzioni
+- Regole Firestore: ognuno legge e scrive solo i propri gelati
+- Aggiornare Aiuto e Impostazioni: con il login i dati stanno anche sui server Google
 
 ## Regole già decise per le statistiche
 
@@ -29,5 +30,6 @@ con Firebase e login Google facoltativo, non un file. Da confermare:
 
 ## Idee
 
+- Esporta/importa in un file JSON, come copia in più oltre a Firebase
 - Rinominare un gusto o una gelateria in tutti i gelati insieme
 - Capacitor (app Android vera)
