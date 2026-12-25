@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1 "Stecco alla panna" (2026-12-25)
+
+- Confezionati: Aiuto ed esempio nel modulo suggeriscono il tipo generico ("Stecco alla panna"), non la marca
+
 ## 0.1.0 "Prima pallina" (2026-12-25)
 
 - Inserimento di un gelato: formato, gusti con voto, voto al cono, data e ora, gelateria, prezzo, note

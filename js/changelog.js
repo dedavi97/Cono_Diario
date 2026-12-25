@@ -1,6 +1,12 @@
 // Novità mostrate nell'app, in parole semplici. La più recente per prima.
 export const NOVITA = [
   {
+    versione: '0.1.1',
+    nome: 'Stecco alla panna',
+    data: '25 dicembre 2026',
+    voci: ['Per i confezionati l’app suggerisce di scrivere il tipo generico e non la marca, così si contano insieme.'],
+  },
+  {
     versione: '0.1.0',
     nome: 'Prima pallina',
     data: '25 dicembre 2026',

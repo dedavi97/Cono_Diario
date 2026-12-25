@@ -1,6 +1,6 @@
 # Stato del progetto
 
-Versione **0.1.0**, 25 dicembre 2026.
+Versione **0.1.1**, 25 dicembre 2026.
 
 ## Funziona
 
@@ -9,8 +9,7 @@ Versione **0.1.0**, 25 dicembre 2026.
 
 ## Da fare per chiudere la tappa
 
-- Prova di Davide in locale con `run.bat`
-- Push e attivazione di GitHub Pages
+- Attivazione di GitHub Pages
 - Prova su Android: installazione, tastiera, storage persistente
 
 ## Limiti attuali

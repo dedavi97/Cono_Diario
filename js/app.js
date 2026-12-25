@@ -114,6 +114,7 @@ function disegnaModulo() {
     b.onclick = () => { bozza.formato = f.id; togliErrore('formato'); disegnaModulo(); };
     return b;
   }));
+  $('gusto').placeholder = bozza.formato === 'confezionato' ? 'Es. Stecco alla panna' : 'Es. Pistacchio';
   $('campo-voto-cono').hidden = !formatoDaId(bozza.formato)?.conVotoCono;
   disegnaVoti($('voto-cono'), bozza.votoCono, (v) => { bozza.votoCono = v; disegnaModulo(); });
   $('gusti').replaceChildren(...bozza.gusti.map(rigaGusto));

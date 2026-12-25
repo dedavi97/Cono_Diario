@@ -77,11 +77,13 @@ test('senza i campi obbligatori non salva e spiega perché', async () => {
   assert.deepEqual(await inArchivio(), []);
 });
 
-test('il voto al cono compare solo per cono e confezionato', async () => {
+test('voto al cono ed esempio di gusto seguono il formato', async () => {
   await apri('#nuovo');
   for (const [formato, atteso] of [['Cono', true], ['Coppetta', false], ['Confezionato', true], ['Altro', false]]) {
     await clicca('.scelta', formato);
     assert.equal(await b.esegui(`!document.getElementById('campo-voto-cono').hidden`), atteso, formato);
+    const esempio = await b.esegui(`document.getElementById('gusto').placeholder`);
+    assert.equal(esempio, formato === 'Confezionato' ? 'Es. Stecco alla panna' : 'Es. Pistacchio');
   }
 });
 
