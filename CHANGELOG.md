@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.0 "Cono completo" (2026-12-25)
+
+- Prima versione completa rispetto al documento di avvio
+- Statistiche: coppie e combinazioni ripetute, giorno della settimana, momento della giornata, giorno record, serie e pausa più lunghe
+- Curiosità: primo, ultimo e più caro dell'anno; confronto con l'anno prima, a parità di periodo per l'anno in corso
+
 ## 0.5.0 "Tirare le somme" (2026-12-25)
 
 - Statistiche per anno: numeri chiave, gusti (più mangiati, migliori, nuovi), gelaterie (più frequentate, migliore per gusto), gelati e spesa per mese, formati e voto alla cialda

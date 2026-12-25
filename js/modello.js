@@ -238,7 +238,7 @@ export function coloreVoto(voto) {
 }
 
 const GIORNI = ['dom', 'lun', 'mar', 'mer', 'gio', 'ven', 'sab'];
-const MESI = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
+export const MESI = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
 
 // "2026-07-10T16:30" -> "Oggi, 16:30" / "Ieri, 16:30" / "ven 10 lug, 16:30"
 export function testoQuando(quando, adesso) {

@@ -1,28 +1,30 @@
 // Disegna la pagina Statistiche. I numeri arrivano da statistiche.js.
-import { MESI_INTERI, testoDecimale, testoEuro } from './modello.js';
-import { VOTI_MINIMI_GELATERIA, VOTI_MINIMI_GUSTO, anniDisponibili, statisticheAnno } from './statistiche.js';
+import { MESI, MESI_INTERI, testoDecimale, testoEuro } from './modello.js';
+import { FASCE, VOTI_MINIMI_GELATERIA, VOTI_MINIMI_GUSTO, anniDisponibili, statisticheAnno } from './statistiche.js';
 import { anello, crea, creaSvg } from './elementi.js';
 
 const PRIMI = 5;
 const quanti = (n, uno, tanti) => `${n} ${n === 1 ? uno : tanti}`;
 
 let anno = null; // null = quello in corso
-let mese = null; // colonna toccata nei grafici; null = il mese più alto
+const scelte = new Map(); // colonna toccata in ogni grafico; se manca, la più alta
 const aperti = new Set(); // classifiche mostrate per intero
 
 export function disegnaStatistiche(contenitore, gelati, adesso) {
   const ridisegna = () => disegnaStatistiche(contenitore, gelati, adesso);
   const anni = anniDisponibili(gelati, adesso);
   if (!anni.includes(anno)) anno = adesso.getFullYear();
-  const s = statisticheAnno(gelati, anno);
+  const s = statisticheAnno(gelati, anno, adesso);
 
-  const pezzi = [sceltaAnno(anni, (nuovo) => { anno = nuovo; mese = null; aperti.clear(); ridisegna(); })];
+  const pezzi = [sceltaAnno(anni, (nuovo) => { anno = nuovo; scelte.clear(); aperti.clear(); ridisegna(); })];
   if (s.numeri.gelati === 0) {
     const vuoto = crea('div', 'vuoto');
     vuoto.append(crea('p', 'vuoto-icona', '📊'), crea('h2', '', `Nessun gelato nel ${anno}`), crea('p', '', 'Le statistiche compaiono appena ne segni uno.'));
     pezzi.push(vuoto);
   } else {
-    pezzi.push(riquadri(s), sezioneGusti(s, ridisegna), sezioneGelaterie(s, ridisegna), sezioneMesi(s, ridisegna), sezioneFormati(s, ridisegna));
+    pezzi.push(riquadri(s), ...[
+      sezioneConfronto, sezioneGusti, sezioneCombinazioni, sezioneGelaterie, sezioneFormati, sezioneTempo, sezioneCuriosita,
+    ].map((f) => f(s, ridisegna)));
   }
   contenitore.replaceChildren(...pezzi);
 }
@@ -143,16 +145,6 @@ function sezioneGelaterie({ gelaterie: g }, ridisegna) {
         : vuota(`Serve un gusto votato almeno ${VOTI_MINIMI_GELATERIA} volte nella stessa gelateria.`)));
 }
 
-function sezioneMesi({ mesi }, ridisegna) {
-  const tocca = (i) => { mese = i; ridisegna(); };
-  const spese = mesi.map((m) => m.spesaCent);
-  return sezione('Mesi',
-    parte('Gelati per mese', null, colonne(mesi.map((m) => m.gelati), (n) => quanti(n, 'gelato', 'gelati'), tocca)),
-    parte('Spesa per mese', null, spese.every((x) => x === null)
-      ? vuota('Nessun gelato dell’anno ha il prezzo.')
-      : colonne(spese, (c) => (c === null ? 'nessun prezzo' : testoEuro(c)), tocca)));
-}
-
 function sezioneFormati({ formati: f }, ridisegna) {
   return sezione('Formati',
     parte('Quanti per formato', null, classifica('formati', f.elenco, (v) => rigaBarra(v, f.elenco[0].volte), ridisegna)),
@@ -161,30 +153,114 @@ function sezioneFormati({ formati: f }, ridisegna) {
       : (() => { const l = crea('ol', 'classifica'); l.append(rigaVoto('Cialda', f.mediaCialda, quanti(f.votiCialda, 'voto', 'voti'))); return l; })()));
 }
 
-// Dodici colonne. Toccando un mese se ne legge il valore sopra il grafico.
-function colonne(valori, testo, tocca) {
+function sezioneCombinazioni({ combinazioni: c }, ridisegna) {
+  const elenco = (id, voci, seVuoto) => (voci.length
+    ? classifica(id, voci, (v) => rigaBarra(v, voci[0].volte), ridisegna) : vuota(seVuoto));
+  return sezione('Combinazioni',
+    parte('Coppie più frequenti', c.coppie.length ? 'Due gusti nello stesso gelato, anche insieme ad altri. L’ordine non conta.' : null,
+      elenco('coppie', c.coppie, 'Nessuna coppia di gusti si è ripetuta nell’anno.')),
+    parte('Gelati ripetuti uguali', c.complete.length ? 'Esattamente gli stessi gusti, da due in su.' : null,
+      elenco('complete', c.complete, 'Nessuna combinazione completa si è ripetuta nell’anno.')));
+}
+
+function sezioneConfronto({ confronto: c, anno: a }) {
+  const titolo = `Rispetto al ${a - 1}`;
+  if (!c) return sezione(titolo, vuota(`Nessun gelato nel ${a - 1}: non c’è ancora un confronto da fare.`));
+  const riga = (nome, ora, prima, testo) => {
+    const e = crea('li', 'fatto');
+    const nota = prima === null || ora === null ? 'manca il prezzo in uno dei due anni'
+      : ora === prima ? 'uguale' : `${testo(Math.abs(ora - prima))} in ${ora > prima ? 'più' : 'meno'} (erano ${testo(prima)})`;
+    e.append(crea('span', 'voce-nome', `${nome}: ${ora === null ? '–' : testo(ora)}`), crea('p', 'voce-dettagli', nota));
+    return e;
+  };
+  const lista = crea('ul', 'classifica');
+  lista.append(
+    riga('Gelati', c.ora.gelati, c.prima.gelati, String),
+    riga('Gusti diversi', c.ora.gustiDiversi, c.prima.gustiDiversi, String),
+    riga('Spesa', c.ora.spesaCent, c.prima.gelati ? c.prima.spesaCent : 0, testoEuro),
+  );
+  return sezione(titolo, lista, ...(c.inCorso ? [vuota(`Stesso periodo: dal 1 gennaio a oggi, in entrambi gli anni.`)] : []));
+}
+
+const GIORNI_INTERI = ['Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato', 'Domenica'];
+
+// "2026-07-10" -> "10 lug"
+function giornoBreve(data) {
+  const [, m, g] = data.split('-').map(Number);
+  return `${g} ${MESI[m - 1]}`;
+}
+const periodo = ({ da, a }) => (da === a ? giornoBreve(da) : `dal ${giornoBreve(da)} al ${giornoBreve(a)}`);
+
+function sezioneTempo({ mesi, settimana, fasce, giorni: g }, ridisegna) {
+  const quantiGelati = (x) => quanti(x.gelati, 'gelato', 'gelati');
+  const conSpesa = (x) => [quantiGelati(x), x.spesaCent !== null && testoEuro(x.spesaCent)].filter(Boolean).join(' · ');
+  const iniziali = (nomi) => nomi.map((n) => n[0]);
+  const orari = ({ da, a }) => `dalle ${da} alle ${a}`;
+  const fatti = crea('ul', 'classifica');
+  fatti.append(
+    fatto('Giorno record', g.record.gelati === 1 ? 'Mai più di un gelato al giorno'
+      : `${g.record.gelati} gelati il ${giornoBreve(g.record.giorno)}`, g.record.gelati > 1 && g.record.volte > 1 && `È successo in ${g.record.volte} giorni: questo è l’ultimo.`),
+    fatto('Serie più lunga', g.serie.giorni === 1 ? 'Mai due giorni di fila' : `${g.serie.giorni} giorni di fila`, g.serie.giorni > 1 && periodo(g.serie)),
+    fatto('Pausa più lunga', g.pausa ? `${quanti(g.pausa.giorni, 'giorno', 'giorni')} senza gelato` : 'Nessuna pausa',
+      g.pausa ? `Tra il ${giornoBreve(g.pausa.da)} e il ${giornoBreve(g.pausa.a)}` : 'Serve almeno un giorno vuoto tra due gelati.'),
+  );
+  return sezione('Tempo',
+    parte('Gelati per mese', null, colonne('mesi', mesi.map((m) => m.gelati), iniziali(MESI_INTERI), MESI_INTERI, mesi.map(quantiGelati), ridisegna)),
+    parte('Spesa per mese', null, mesi.every((m) => m.spesaCent === null)
+      ? vuota('Nessun gelato dell’anno ha il prezzo.')
+      : colonne('mesi', mesi.map((m) => m.spesaCent ?? 0), iniziali(MESI_INTERI), MESI_INTERI, mesi.map((m) => (m.spesaCent === null ? 'nessun prezzo' : testoEuro(m.spesaCent))), ridisegna)),
+    parte('Giorno della settimana', null, colonne('settimana', settimana.map((x) => x.gelati), iniziali(GIORNI_INTERI), GIORNI_INTERI, settimana.map(conSpesa), ridisegna)),
+    parte('Momento della giornata', null, colonne('fasce', fasce.map((x) => x.gelati), FASCE.map((f) => f.nome), FASCE.map((f) => `${f.nome}, ${orari(f)}`), fasce.map(conSpesa), ridisegna)),
+    parte('Record', null, fatti));
+}
+
+function fatto(nome, valore, nota) {
+  const e = crea('li', 'fatto');
+  e.append(crea('span', 'fatto-nome', nome), crea('span', 'voce-nome', valore));
+  if (nota) e.append(crea('p', 'voce-dettagli', nota));
+  return e;
+}
+
+function sezioneCuriosita({ curiosita: c }) {
+  const lista = crea('ul', 'classifica');
+  const descrivi = (g) => [`${giornoBreve(g.quando.slice(0, 10))}, ${g.quando.slice(11)}`, g.gelateria].filter(Boolean).join(' · ');
+  const nomi = (g) => g.gusti.map((x) => x.nome).join(', ');
+  lista.append(
+    fatto('Primo dell’anno', nomi(c.primo), descrivi(c.primo)),
+    fatto('Ultimo dell’anno', nomi(c.ultimo), descrivi(c.ultimo)),
+    c.piuCaro ? fatto('Il più caro', `${testoEuro(c.piuCaro.prezzoCent)}: ${nomi(c.piuCaro)}`, descrivi(c.piuCaro))
+      : fatto('Il più caro', 'Non si sa', 'Nessun gelato dell’anno ha un prezzo.'),
+  );
+  return sezione('Curiosità', lista);
+}
+
+// Un grafico a colonne. Toccando una colonna se ne legge il valore sopra il
+// grafico. Grafici con lo stesso id condividono la colonna scelta.
+function colonne(id, valori, etichette, nomi, testi, ridisegna) {
   const ALTEZZA = 110;
-  const PASSO = 28;
-  const LARGA = 20;
-  const massimo = Math.max(...valori.map((v) => v ?? 0));
-  const scelto = mese ?? valori.indexOf(massimo);
+  const LARGHEZZA = 336;
+  const passo = LARGHEZZA / valori.length;
+  const larga = Math.min(24, passo - 8);
+  const massimo = Math.max(...valori);
+  const scelto = scelte.get(id) ?? valori.indexOf(massimo);
+  const tocca = (i) => { scelte.set(id, i); ridisegna(); };
   const e = crea('div');
   const lettura = crea('p', 'lettura');
-  lettura.append(`${MESI_INTERI[scelto]}: `, crea('strong', '', testo(valori[scelto])));
-  const svg = creaSvg('svg', { viewBox: `0 0 ${PASSO * 12} ${ALTEZZA + 24}`, class: 'colonne', role: 'group' });
-  svg.append(creaSvg('line', { x1: 0, x2: PASSO * 12, y1: ALTEZZA, y2: ALTEZZA, class: 'base' }));
+  lettura.append(`${nomi[scelto]}: `, crea('strong', '', testi[scelto]));
+  const svg = creaSvg('svg', { viewBox: `0 0 ${LARGHEZZA} ${ALTEZZA + 24}`, class: 'colonne', role: 'group' });
+  svg.append(creaSvg('line', { x1: 0, x2: LARGHEZZA, y1: ALTEZZA, y2: ALTEZZA, class: 'base' }));
   valori.forEach((v, i) => {
-    const x = i * PASSO + (PASSO - LARGA) / 2;
-    const h = massimo ? ((v ?? 0) / massimo) * (ALTEZZA - 6) : 0;
-    const colonna = creaSvg('g', { class: i === scelto ? 'colonna scelta-ora' : 'colonna', role: 'button', tabindex: 0, 'aria-label': `${MESI_INTERI[i]}: ${testo(v)}` });
+    const x = i * passo + (passo - larga) / 2;
+    const h = massimo ? (v / massimo) * (ALTEZZA - 6) : 0;
+    const colonna = creaSvg('g', { class: i === scelto ? 'colonna scelta-ora' : 'colonna', role: 'button', tabindex: 0, 'aria-label': `${nomi[i]}: ${testi[i]}` });
     if (h > 0) {
       const r = Math.min(4, h);
-      colonna.append(creaSvg('path', { d: `M${x} ${ALTEZZA}v${-(h - r)}q0 ${-r} ${r} ${-r}h${LARGA - 2 * r}q${r} 0 ${r} ${r}v${h - r}z` }));
+      colonna.append(creaSvg('path', { d: `M${x} ${ALTEZZA}v${-(h - r)}q0 ${-r} ${r} ${-r}h${larga - 2 * r}q${r} 0 ${r} ${r}v${h - r}z` }));
     }
-    const lettera = creaSvg('text', { x: x + LARGA / 2, y: ALTEZZA + 17 });
-    lettera.textContent = MESI_INTERI[i][0];
-    // Si tocca tutta la striscia del mese, non solo la colonna.
-    colonna.append(lettera, creaSvg('rect', { x: i * PASSO, y: 0, width: PASSO, height: ALTEZZA + 24, class: 'tocco' }));
+    const lettera = creaSvg('text', { x: x + larga / 2, y: ALTEZZA + 17 });
+    lettera.textContent = etichette[i];
+    // Si tocca tutta la striscia, non solo la colonna.
+    colonna.append(lettera, creaSvg('rect', { x: i * passo, y: 0, width: passo, height: ALTEZZA + 24, class: 'tocco' }));
     colonna.onclick = () => tocca(i);
     colonna.onkeydown = (ev) => { if (['Enter', ' '].includes(ev.key)) { ev.preventDefault(); tocca(i); } };
     svg.append(colonna);

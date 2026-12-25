@@ -406,7 +406,7 @@ test('statistiche: anno vuoto, dati finti, cambio anno, colonne', async () => {
     const finti = gelatiFinti(new Date());
     for (const g of finti) await a.salvaGelato(g);
     const anno = new Date().getFullYear();
-    return [anno, anno - 1].map((x) => String(s.statisticheAnno(finti, x).numeri.gelati));
+    return [anno, anno - 1].map((x) => String(s.statisticheAnno(finti, x, new Date()).numeri.gelati));
   })()`);
   await b.schermo(320, 640);
   await apri('#statistiche');
@@ -419,6 +419,21 @@ test('statistiche: anno vuoto, dati finti, cambio anno, colonne', async () => {
   assert.equal(await b.esegui(primo), attesi[1]);
   await b.esegui(`document.querySelectorAll('.colonna')[2].dispatchEvent(new MouseEvent('click'))`);
   assert.match((await testi('.lettura'))[0], /^Marzo: /);
+  await b.esegui(`document.querySelectorAll('.colonne')[2].querySelectorAll('.colonna')[6].dispatchEvent(new MouseEvent('click'))`);
+  assert.match((await testi('.lettura'))[2], /^Domenica: /);
+  assert.match((await testi('.lettura'))[0], /^Marzo: /);
+  assert.deepEqual(b.errori, []);
+});
+
+test('statistiche con un solo gelato: ogni sezione regge e spiega cosa manca', async () => {
+  await apri();
+  await inserisci('Coppetta', 'Limone');
+  await vaiA('statistiche');
+  const testo = (await testi('#statistiche'))[0];
+  for (const atteso of ['Mai più di un gelato al giorno', 'Mai due giorni di fila', 'Nessuna pausa', 'Non si sa', 'non c’è ancora un confronto', 'Nessuna coppia']) {
+    assert.ok(testo.includes(atteso), atteso);
+  }
+  assert.doesNotMatch(testo, /undefined|NaN|null/);
   assert.deepEqual(b.errori, []);
 });
 

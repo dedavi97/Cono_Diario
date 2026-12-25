@@ -43,7 +43,7 @@ Vanilla HTML/CSS/JS, nessun framework, nessun build step, nessuna dipendenza da 
 
 ## Regole di lavoro
 
-- Tappe piccole: commit, test verdi, versione. Tappe e decisioni aperte in `BACKLOG.md`
+- Tappe piccole: commit, test verdi, versione. Idee e decisioni in `BACKLOG.md`
 - SemVer: PATCH fix, MINOR funzione nuova, MAJOR rottura. Si alza solo se cambia codice eseguito, mai per sola documentazione. Tag `vX.Y.Z`
 - A ogni versione si aggiornano insieme: `version.js`, `changelog.js`, `CHANGELOG.md`, `README.md`, `STATUS_REPORT.md`, `BACKLOG.md`, l'Aiuto in `index.html` e questo file se serve
 - Ogni bug corretto aggiunge il suo test; ogni statistica ha un test su dati finti

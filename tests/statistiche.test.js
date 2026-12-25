@@ -8,6 +8,7 @@ const g = (quando, gusti, altro = {}) => ({
   gusti: gusti.split(', ').map((t) => { const m = /^(.*?)(?: (\d+))?$/.exec(t); return { nome: m[1], voto: m[2] ? Number(m[2]) : null }; }),
   ...altro,
 });
+const FINE = new Date(2027, 0, 5);
 const ANNO = [
   g('2026-12-31T23:59', 'Caffè 8', { gelateria: 'Uno', prezzoCent: 300, votoCono: 9 }),
   g('2026-07-20', 'caffe 6, Limone 10', { gelateria: 'uno ', prezzoCent: 400, votoCono: 6 }),
@@ -16,7 +17,7 @@ const ANNO = [
   g('2026-01-01T00:00', 'Limone 8', { gelateria: 'Due', formato: 'altro' }),
 ];
 const PRIMA = [g('2025-12-31T23:59', 'Limone 1', { gelateria: 'Due', prezzoCent: 999 })];
-const s = statisticheAnno([...ANNO, ...PRIMA], 2026);
+const s = statisticheAnno([...ANNO, ...PRIMA], 2026, FINE);
 const senza = (lista, ...campi) => lista.map((x) => Object.fromEntries(campi.map((c) => [c, x[c]])));
 
 test('anni: quelli con gelati più quello in corso', () => {
@@ -35,13 +36,13 @@ test('gusti più mangiati: nomi uniti, pari merito in ordine alfabetico', () => 
 
 test('migliori gusti: servono 3 voti', () => {
   assert.deepEqual(senza(s.gusti.migliori, 'nome', 'media', 'voti'), [{ nome: 'Limone', media: 9, voti: 3 }, { nome: 'Caffè', media: 7, voti: 3 }]);
-  assert.deepEqual(statisticheAnno(ANNO.slice(0, 2), 2026).gusti.migliori, []);
+  assert.deepEqual(statisticheAnno(ANNO.slice(0, 2), 2026, FINE).gusti.migliori, []);
 });
 
 test('gusti nuovi rispetto agli anni precedenti', () => {
   assert.deepEqual(s.gusti.nuovi, ['Caffè', 'Menta']);
   assert.equal(s.gusti.primoAnno, false);
-  const primo = statisticheAnno([...ANNO, ...PRIMA], 2025).gusti;
+  const primo = statisticheAnno([...ANNO, ...PRIMA], 2025, FINE).gusti;
   assert.deepEqual([primo.nuovi, primo.primoAnno], [['Limone'], true]);
 });
 
@@ -75,7 +76,56 @@ test('mesi: dodici, compresi i bordi dell’anno; spesa ignota diversa da zero',
 });
 
 test('anno senza gelati: nessun errore', () => {
-  const v = statisticheAnno([], 2026);
+  const v = statisticheAnno([], 2026, FINE);
   assert.equal(v.numeri.gelati, 0);
+  assert.deepEqual(v.giorni, { record: null, serie: null, pausa: null });
+  assert.deepEqual([v.curiosita.primo, v.curiosita.piuCaro, v.confronto], [null, null, null]);
   assert.deepEqual([v.numeri.spesaCent, v.gusti.mediaPerGelato, v.formati.mediaCialda], [null, null, null]);
+});
+
+const anno = (lista, quale = 2026, adesso = FINE) => statisticheAnno(lista, quale, adesso);
+
+test('combinazioni: l’ordine non conta, si mostrano solo quelle ripetute', () => {
+  const { coppie, complete } = anno([
+    g('2026-05-04', 'Menta, Limone'), g('2026-05-03', 'limone, Menta, Caffè'), g('2026-05-02', 'Limone, menta'), g('2026-05-01', 'Limone'),
+  ]).combinazioni;
+  assert.deepEqual(coppie, [{ nome: 'Limone + Menta', volte: 3 }]);
+  assert.deepEqual(complete, [{ nome: 'Limone + Menta', volte: 2 }]);
+});
+
+test('giorno della settimana: da lunedì, anche nel cambio dell’ora legale', () => {
+  // 2026-03-29 è domenica (e cambia l'ora), 2026-03-30 lunedì
+  const s2 = anno([g('2026-03-30T00:10', 'A', { prezzoCent: 200 }), g('2026-03-29T23:50', 'A'), g('2026-03-29T02:30', 'A')]).settimana;
+  assert.deepEqual(s2.map((x) => x.gelati), [1, 0, 0, 0, 0, 0, 2]);
+  assert.deepEqual([s2[0].spesaCent, s2[6].spesaCent], [200, null]);
+});
+
+test('fasce orarie: bordi e notte a cavallo della mezzanotte', () => {
+  const ore = ['04:59', '05:00', '11:59', '12:00', '15:00', '18:59', '19:00', '22:59', '23:00', '00:00'];
+  assert.deepEqual(anno(ore.map((o) => g(`2026-05-01T${o}`, 'A'))).fasce.map((x) => x.gelati), [2, 1, 2, 2, 3]);
+});
+
+test('record, serie e pausa', () => {
+  const giorni = ['2026-07-20', '2026-07-12', '2026-07-11', '2026-07-11', '2026-07-10', '2026-03-01', '2026-02-28', '2026-02-28'];
+  assert.deepEqual(anno(giorni.map((d) => g(d, 'A'))).giorni, {
+    record: { gelati: 2, giorno: '2026-07-11', volte: 2 },
+    serie: { giorni: 3, da: '2026-07-10', a: '2026-07-12' },
+    pausa: { giorni: 130, da: '2026-03-01', a: '2026-07-10' },
+  });
+  assert.deepEqual(anno([g('2026-07-11', 'A'), g('2026-07-10', 'A')]).giorni.pausa, null);
+  assert.equal(anno([g('2026-07-13', 'A'), g('2026-07-10', 'A')]).giorni.serie.giorni, 1);
+});
+
+test('curiosità: primo, ultimo, più caro; gli offerti non sono i più cari', () => {
+  assert.deepEqual([s.curiosita.primo, s.curiosita.ultimo, s.curiosita.piuCaro], [ANNO[4], ANNO[0], ANNO[1]]);
+  assert.equal(anno([g('2026-07-10', 'A', { prezzoCent: 0 })]).curiosita.piuCaro, null);
+});
+
+test('confronto: stesso periodo per l’anno in corso, anno intero per quelli passati', () => {
+  const lista = [g('2026-07-01', 'A'), g('2025-07-10T16:31', 'A'), g('2025-07-10T16:30', 'A', { prezzoCent: 300 }), g('2025-01-01', 'B')];
+  const inCorso = anno(lista, 2026, new Date(2026, 6, 10, 16, 30)).confronto;
+  assert.deepEqual([inCorso.inCorso, inCorso.ora.gelati, inCorso.prima.gelati, inCorso.prima.spesaCent], [true, 1, 2, 300]);
+  const passato = anno(lista, 2026, FINE).confronto;
+  assert.deepEqual([passato.inCorso, passato.prima.gelati], [false, 3]);
+  assert.equal(anno(lista, 2025).confronto, null);
 });

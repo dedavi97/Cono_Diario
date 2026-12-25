@@ -225,6 +225,9 @@ output.votato { color: var(--voto); font-size: 20px; font-weight: 750; font-vari
 .binario { height: 8px; margin-top: 4px; }
 .barra { height: 100%; min-width: 4px; background: var(--dato); border-radius: 0 4px 4px 0; }
 .voce-voto { display: flex; align-items: center; gap: 14px; margin-bottom: 10px; }
+.scheda > .classifica { margin-top: 12px; }
+.fatto { display: flex; flex-direction: column; margin-bottom: 12px; }
+.fatto-nome { font-size: 14px; color: var(--testo-tenue); }
 .gettoni { display: flex; flex-wrap: wrap; gap: 6px; }
 .altri { min-height: 44px; padding: 0; border: 0; background: none; color: var(--azione); font-size: 15px; font-weight: 700; cursor: pointer; }
 .scheda .lettura { margin: 0 0 6px; }

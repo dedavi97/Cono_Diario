@@ -1,6 +1,16 @@
 // Novità mostrate nell'app, in parole semplici. La più recente per prima.
 export const NOVITA = [
   {
+    versione: '1.0.0',
+    nome: 'Cono completo',
+    data: '25 dicembre 2026',
+    voci: [
+      'Prima versione completa: c’è tutto quello che era previsto all’inizio.',
+      'Statistiche nuove: combinazioni di gusti, giorni della settimana, orari, record, serie e pause.',
+      'Curiosità dell’anno e confronto con quello prima.',
+    ],
+  },
+  {
     versione: '0.5.0',
     nome: 'Tirare le somme',
     data: '25 dicembre 2026',
