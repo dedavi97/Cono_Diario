@@ -47,11 +47,18 @@
     </section>
 
     <section id="nuovo" class="pagina" hidden>
-      <h1>Nuovo gelato</h1>
+      <h1 id="modulo-titolo">Nuovo gelato</h1>
 
       <div class="campo" data-campo="formato">
         <span class="etichetta" id="et-formato">Formato</span>
         <div class="scelte" id="formati" role="group" aria-labelledby="et-formato"></div>
+        <p class="errore" role="alert"></p>
+      </div>
+
+      <div class="campo" data-campo="tipoAltro" id="campo-tipo-altro" hidden>
+        <label class="etichetta" for="tipoAltro">Che cos’è? <small>facoltativo</small></label>
+        <input id="tipoAltro" type="text" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" maxlength="80" placeholder="Es. Frappè">
+        <div class="suggerimenti" id="sugg-tipoAltro" role="group" aria-label="Già usati"></div>
         <p class="errore" role="alert"></p>
       </div>
 
@@ -63,6 +70,7 @@
           <input id="gusto" type="text" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" maxlength="80" placeholder="Es. Pistacchio">
           <button class="pulsante secondario" id="aggiungi-gusto" type="button">Aggiungi</button>
         </div>
+        <div class="suggerimenti" id="sugg-gusto" role="group" aria-label="Gusti già usati"></div>
         <p class="errore" role="alert"></p>
       </div>
 
@@ -81,7 +89,8 @@
 
       <div class="campo" data-campo="gelateria">
         <label class="etichetta" for="gelateria">Gelateria <small>facoltativa</small></label>
-        <input id="gelateria" type="text" autocomplete="off" autocapitalize="words" maxlength="80">
+        <input id="gelateria" type="text" autocomplete="off" autocapitalize="words" enterkeyhint="done" maxlength="80">
+        <div class="suggerimenti" id="sugg-gelateria" role="group" aria-label="Gelaterie già usate"></div>
         <p class="errore" role="alert"></p>
       </div>
 
@@ -97,6 +106,8 @@
         <textarea id="note" rows="3" maxlength="1000"></textarea>
         <p class="errore" role="alert"></p>
       </div>
+
+      <button class="pulsante secondario elimina" id="elimina" type="button" hidden>Elimina gelato</button>
 
       <div class="barra-azione"><button class="pulsante primario" id="salva" type="button">Salva gelato</button></div>
     </section>
@@ -132,18 +143,23 @@
         <li>Tocca <strong>Salva gelato</strong>: compare in cima al Diario.</li>
       </ol>
       <p>Data e ora sono già impostate su adesso. Tutto il resto è facoltativo.</p>
+      <p>Con <strong>Altro</strong> puoi scrivere che cos’è, per esempio “Frappè” o “Granita”, oltre ai gusti.</p>
       <h2>Gusti e voti</h2>
       <p>Scrivi un gusto alla volta e tocca Aggiungi: compare con il suo cursore per il voto. Se hai fretta puoi scriverne più di uno separandoli con la virgola: “Fragola, limone”. Il voto si dà trascinando il cursore, da 1 a 10; tutto a sinistra vuol dire “senza voto”.</p>
       <p>Ogni gusto ha il suo voto, qualunque sia il formato. Per coni e confezionati c’è anche, a parte, il voto alla cialda.</p>
       <p>Per i confezionati scrivi il tipo generico, per esempio “Stecco alla panna”: così le statistiche li contano insieme, di qualunque marca siano. Se vuoi ricordare la marca, scrivila nelle note.</p>
+      <h2>Suggerimenti</h2>
+      <p>Sotto i campi trovi i nomi che hai già usato: toccane uno per inserirlo. Usare sempre lo stesso nome fa contare i gelati insieme. Maiuscole, spazi e accenti non fanno differenza.</p>
+      <h2>Modificare o eliminare</h2>
+      <p>Tocca un gelato nel Diario per aprirlo e correggerlo. In fondo c’è <strong>Elimina gelato</strong>: subito dopo hai 10 secondi per toccare <strong>Annulla</strong>, poi non si recupera più.</p>
       <h2>Se esci senza salvare</h2>
-      <p>Il gelato che stavi scrivendo resta lì finché non chiudi l’app.</p>
+      <p>Quello che stavi scrivendo o modificando resta lì finché non chiudi l’app.</p>
       <h2>Dove sono i dati</h2>
       <p>Solo nel browser di questo telefono: non vengono inviati da nessuna parte. Se cancelli i dati di Chrome o perdi il telefono, li perdi.</p>
       <h2>Uso senza connessione</h2>
       <p>Dopo la prima apertura l’app funziona anche offline. Per averla sulla home: menu di Chrome, poi “Aggiungi a schermata Home” o “Installa app”.</p>
       <h2>Non c’è ancora</h2>
-      <p>Modifica, eliminazione e suggerimenti arrivano con la 0.2.0, il backup con la 0.3.0, le statistiche dalla 0.4.0.</p>
+      <p>Il backup arriva con la 0.3.0, le statistiche dalla 0.4.0.</p>
     </section>
 
     <section id="informazioni" class="pagina testo" hidden>

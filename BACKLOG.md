@@ -2,7 +2,6 @@
 
 ## Tappe
 
-- **0.2.0** modifica, eliminazione annullabile, autocompletamento di gusti e gelaterie
 - **0.3.0** backup con Firebase. Inizio dell'uso vero
 - **0.4.0** statistiche base (numeri chiave, gusti, gelaterie, mesi) e selettore anno
 - **0.5.0** statistiche avanzate (combinazioni, orari, serie, curiosità)
@@ -27,6 +26,7 @@ eliminazione (anche le eliminazioni vanno sincronizzate) e prima dell'uso vero.
 - Gusto nuovo: mai comparso in anni precedenti (nel primo anno lo sono tutti)
 - Anno in corso: confronto con lo stesso periodo dell'anno prima
 - Un gelato dopo mezzanotte conta per il giorno nuovo
+- Formati: gli "altro" si suddividono per tipo (frappè, granita...)
 
 ## Idee
 

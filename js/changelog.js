@@ -1,6 +1,17 @@
 // Novità mostrate nell'app, in parole semplici. La più recente per prima.
 export const NOVITA = [
   {
+    versione: '0.2.0',
+    nome: 'Ripensamento',
+    data: '25 dicembre 2026',
+    voci: [
+      'Tocchi un gelato nel Diario per modificarlo.',
+      'Puoi eliminare un gelato, con 10 secondi per annullare.',
+      'L’app suggerisce i gusti e le gelaterie che hai già usato.',
+      'Con il formato “Altro” puoi scrivere che cos’è, per esempio “Frappè”.',
+    ],
+  },
+  {
     versione: '0.1.3',
     nome: 'Pistacchio',
     data: '25 dicembre 2026',

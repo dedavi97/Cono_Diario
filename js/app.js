@@ -1,18 +1,19 @@
 // Schermate e tocchi. I dati passano sempre da archivio.js, le regole da modello.js.
 import {
-  FORMATI, formatoDaId, aggiungiGusti, creaGelato, dataOraLocale,
-  ordinaRecenti, testoPrezzo, testoQuando,
+  FORMATI, formatoDaId, aggiungiGusti, bozzaDaGelato, creaGelato, dataOraLocale,
+  nomeFormato, ordinaRecenti, suggerisci, testoPrezzo, testoQuando,
 } from './modello.js';
-import { leggiGelati, salvaGelato, statoPersistenza, chiediPersistenza } from './archivio.js';
+import { leggiGelati, salvaGelato, eliminaGelato, statoPersistenza, chiediPersistenza } from './archivio.js';
 import { NOVITA } from './changelog.js';
 
 const $ = (id) => document.getElementById(id);
 const PAGINE = ['diario', 'nuovo', 'statistiche', 'impostazioni', 'aiuto', 'informazioni'];
+const MODIFICA = 'modifica-'; // indirizzo #modifica-<id>: stesso modulo di "nuovo"
 const QUANTI = 30;
 
 let gelati = [];
 let visibili = QUANTI;
-let bozza = null;
+let altezzaDiario = 0; // dove eri nella lista prima di aprire un gelato
 let guasto = false;
 
 // I testi scritti dall'utente passano sempre da textContent, mai da innerHTML.
@@ -27,31 +28,54 @@ function crea(tag, classe, testo) {
 /* ---------- Avviso in basso ---------- */
 
 let timerAvviso;
-function avvisa(testo, azione) {
+let avvisoFisso = null; // resta finché non lo si tocca; gli altri lo coprono solo per un po'
+
+function avvisa(testo, azione, secondi = 5) {
+  mostraAvviso(testo, azione);
+  timerAvviso = setTimeout(chiudiAvviso, secondi * 1000);
+}
+
+function avvisaFisso(testo, azione) {
+  avvisoFisso = [testo, azione];
+  if ($('avviso').hidden) mostraAvviso(testo, azione);
+}
+
+function mostraAvviso(testo, azione) {
   clearTimeout(timerAvviso);
   $('avviso-testo').textContent = testo;
   $('avviso-azione').hidden = !azione;
   $('avviso-azione').textContent = azione?.nome ?? '';
-  $('avviso-azione').onclick = () => { $('avviso').hidden = true; azione.fai(); };
+  $('avviso-azione').onclick = () => { chiudiAvviso(); azione.fai(); };
   $('avviso').hidden = false;
-  if (!azione?.resta) timerAvviso = setTimeout(() => { $('avviso').hidden = true; }, 5000);
+}
+
+function chiudiAvviso() {
+  clearTimeout(timerAvviso);
+  $('avviso').hidden = true;
+  if (avvisoFisso) mostraAvviso(...avvisoFisso);
 }
 
 /* ---------- Pagine ---------- */
 
 function mostraPagina() {
   const richiesta = location.hash.slice(1);
-  let pagina = PAGINE.includes(richiesta) ? richiesta : 'diario';
+  const daModificare = richiesta.startsWith(MODIFICA) ? richiesta.slice(MODIFICA.length) : null;
+  let pagina = daModificare ? 'nuovo' : PAGINE.includes(richiesta) ? richiesta : 'diario';
   if (guasto && ['diario', 'nuovo'].includes(pagina)) pagina = 'guasto';
+  if (pagina === 'nuovo' && daModificare && !gelati.some((g) => g.id === daModificare)) {
+    location.replace('#diario'); // gelato che non esiste più
+    return;
+  }
   for (const s of document.querySelectorAll('.pagina')) s.hidden = s.id !== pagina;
   for (const a of document.querySelectorAll('nav a')) {
     if (a.hash === `#${pagina}`) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   }
   if (pagina === 'diario') disegnaDiario();
-  if (pagina === 'nuovo') apriModulo();
+  if (pagina === 'nuovo') apriModulo(daModificare);
   if (pagina === 'impostazioni') disegnaPersistenza();
-  scrollTo(0, 0);
+  scrollTo(0, pagina === 'diario' ? altezzaDiario : 0);
+  if (pagina === 'diario') altezzaDiario = 0;
 }
 
 /* ---------- Diario ---------- */
@@ -65,7 +89,11 @@ function disegnaDiario() {
 }
 
 function cartaGelato(g, adesso) {
-  const carta = crea('li', 'gelato');
+  const voce = crea('li');
+  const carta = crea('a', 'gelato');
+  carta.href = `#${MODIFICA}${g.id}`;
+  carta.onclick = () => { altezzaDiario = scrollY; };
+  voce.append(carta);
   const gusti = crea('div', 'gelato-gusti');
   for (const { nome, voto } of g.gusti) {
     const gusto = crea('span', '', nome);
@@ -75,36 +103,80 @@ function cartaGelato(g, adesso) {
   carta.append(gusti);
 
   const dettagli = crea('p', 'gelato-dettagli', [
-    testoQuando(g.quando, adesso), formatoDaId(g.formato).nome, g.gelateria, testoPrezzo(g.prezzoCent),
+    testoQuando(g.quando, adesso), nomeFormato(g), g.gelateria, testoPrezzo(g.prezzoCent),
   ].filter(Boolean).join(' · '));
   if (g.votoCono !== null) dettagli.append(' · cialda ', crea('span', 'voto-letto', g.votoCono));
   carta.append(dettagli);
   if (g.note) carta.append(crea('p', 'gelato-note', g.note));
-  return carta;
+  return voce;
 }
 
-/* ---------- Nuovo gelato ---------- */
+/* ---------- Modulo: nuovo gelato o modifica ---------- */
 
-function apriModulo() {
-  if (bozza) {
-    avvisa('Ho ripreso il gelato che stavi scrivendo.', { nome: 'Ricomincia', fai: nuovaBozza });
-    return;
+const CAMPI_TESTO = ['gusto', 'tipoAltro', 'quando', 'gelateria', 'prezzo', 'note'];
+
+// Una bozza per il gelato nuovo e una per ogni gelato aperto in modifica, così
+// uscendo per sbaglio non si perde nulla. "chiave" è l'id, oppure "nuovo".
+const bozze = new Map();
+let modulo = null; // { chiave, originale, bozza, iniziale }
+let bozza = null; // scorciatoia per modulo.bozza
+
+function apriModulo(id) {
+  const chiave = id ?? 'nuovo';
+  const ripresa = bozze.has(chiave);
+  if (!ripresa) bozze.set(chiave, preparaModulo(chiave));
+  usaModulo(bozze.get(chiave));
+  if (ripresa) {
+    avvisa(id ? 'Ho ripreso le modifiche non salvate.' : 'Ho ripreso il gelato che stavi scrivendo.', {
+      nome: 'Ricomincia',
+      fai: () => {
+        bozze.delete(chiave);
+        if (modulo?.chiave !== chiave) return;
+        bozze.set(chiave, preparaModulo(chiave));
+        usaModulo(bozze.get(chiave));
+      },
+    });
   }
-  nuovaBozza();
 }
 
-function nuovaBozza() {
-  bozza = { formato: null, gusti: [], votoCono: null };
-  for (const id of ['gusto', 'gelateria', 'prezzo', 'note']) $(id).value = '';
-  $('quando').value = dataOraLocale(new Date());
+function preparaModulo(chiave) {
+  const originale = gelati.find((g) => g.id === chiave) ?? null;
+  const vuota = {
+    formato: null, gusti: [], votoCono: null, tipoAltro: '', quando: dataOraLocale(new Date()), gelateria: '', prezzo: '', note: '',
+  };
+  const nuova = { gusto: '', ...(originale ? bozzaDaGelato(originale) : vuota) };
+  return { chiave, originale, bozza: nuova, iniziale: JSON.stringify(nuova) };
+}
+
+function usaModulo(m) {
+  modulo = m;
+  bozza = m.bozza;
+  for (const id of CAMPI_TESTO) $(id).value = bozza[id];
+  $('modulo-titolo').textContent = m.originale ? 'Modifica gelato' : 'Nuovo gelato';
+  $('salva').textContent = m.originale ? 'Salva modifiche' : 'Salva gelato';
+  $('elimina').hidden = !m.originale;
   mostraErrori([]);
   disegnaModulo();
 }
 
-// La bozza si conserva solo se c'è scritto qualcosa.
-function bozzaVuota() {
-  return !bozza || (!bozza.formato && bozza.gusti.length === 0
-    && ['gusto', 'gelateria', 'prezzo', 'note'].every((id) => !$(id).value.trim()));
+// Porta nella bozza quello che è scritto nei campi.
+function leggiCampi() {
+  for (const id of CAMPI_TESTO) bozza[id] = id === 'quando' ? $(id).value.slice(0, 16) : $(id).value;
+}
+
+// Le bozze non toccate si buttano. Restituisce quante ne restano.
+function riordinaBozze() {
+  if (modulo) leggiCampi();
+  for (const [chiave, m] of bozze) if (JSON.stringify(m.bozza) === m.iniziale) bozze.delete(chiave);
+  return bozze.size;
+}
+
+function chiudiModulo(chiave) {
+  bozze.delete(chiave);
+  if (modulo?.chiave === chiave) { modulo = null; bozza = null; }
+  // "indietro" non riporta al modulo appena chiuso
+  if (['#nuovo', `#${MODIFICA}${chiave}`].includes(location.hash)) location.replace('#diario');
+  else mostraPagina();
 }
 
 function disegnaModulo() {
@@ -114,10 +186,41 @@ function disegnaModulo() {
     b.onclick = () => { bozza.formato = f.id; togliErrore('formato'); disegnaModulo(); };
     return b;
   }));
+  $('campo-tipo-altro').hidden = bozza.formato !== 'altro';
   $('gusto').placeholder = bozza.formato === 'confezionato' ? 'Es. Stecco alla panna' : 'Es. Pistacchio';
   $('campo-voto-cono').hidden = !formatoDaId(bozza.formato)?.conVotoCono;
   $('voto-cono').replaceChildren(cursoreVoto('Voto alla cialda', bozza.votoCono, $('voto-cono-letto'), (v) => { bozza.votoCono = v; }));
   $('gusti').replaceChildren(...bozza.gusti.map(rigaGusto));
+  disegnaSuggerimenti();
+}
+
+/* Nomi già usati, da toccare invece di scrivere */
+function disegnaSuggerimenti() {
+  // Dopo una virgola si suggerisce per l'ultimo gusto scritto.
+  const pezzi = $('gusto').value.split(',');
+  const testoGusto = pezzi.pop();
+  // Senza testo propongo i più usati dello stesso tipo: stecchi per i confezionati, gusti per il resto.
+  const simili = testoGusto.trim() ? gelati
+    : gelati.filter((g) => (g.formato === 'confezionato') === (bozza.formato === 'confezionato'));
+  riempiSuggerimenti('gusto', suggerisci(simili.flatMap((g) => g.gusti.map((x) => x.nome)), testoGusto, {
+    esclusi: [...bozza.gusti.map((x) => x.nome), ...pezzi],
+  }), (nome) => { $('gusto').value = [...pezzi, nome].join(','); prendiGustoScritto(); });
+
+  for (const id of ['gelateria', 'tipoAltro']) {
+    const testo = $(id).value;
+    riempiSuggerimenti(id, suggerisci(gelati.map((g) => g[id]), testo, { esclusi: [testo], quanti: 4 }), (nome) => {
+      $(id).value = nome;
+      disegnaSuggerimenti();
+    });
+  }
+}
+
+function riempiSuggerimenti(id, nomi, scegli) {
+  $(`sugg-${id}`).replaceChildren(...nomi.map((nome) => {
+    const b = crea('button', 'suggerimento', nome);
+    b.onclick = () => scegli(nome);
+    return b;
+  }));
 }
 
 function rigaGusto(gusto, indice) {
@@ -177,31 +280,53 @@ function mostraErrori(errori) {
 
 async function salva() {
   if (!prendiGustoScritto()) return; // un gusto scritto ma non ancora aggiunto non va perso
-  const { gelato, errori } = creaGelato({
-    ...bozza,
-    quando: $('quando').value.slice(0, 16),
-    gelateria: $('gelateria').value,
-    prezzo: $('prezzo').value,
-    note: $('note').value,
-  }, { id: crypto.randomUUID(), adesso: new Date() });
+  leggiCampi();
+  const { chiave, originale } = modulo;
+  const { gelato, errori } = creaGelato(bozza, {
+    id: originale?.id ?? crypto.randomUUID(),
+    creatoIl: originale?.creatoIl,
+    adesso: new Date(),
+  });
   mostraErrori(errori);
   if (!gelato) return;
+  if (!await scriviDati(() => salvaGelato(gelato), 'Non sono riuscito a salvare. Quello che hai scritto è ancora qui: riprova.')) return;
+  gelati = ordinaRecenti([...gelati.filter((g) => g.id !== gelato.id), gelato]);
+  chiudiModulo(chiave);
+  avvisa(originale ? 'Modifiche salvate.' : 'Gelato salvato.');
+  chiediPersistenza().catch(console.error);
+}
 
-  $('salva').disabled = true; // un doppio tocco non salva due volte
+async function elimina() {
+  const { chiave, originale } = modulo;
+  if (!await scriviDati(() => eliminaGelato(originale.id), 'Non sono riuscito a eliminare. Il gelato è ancora qui: riprova.')) return;
+  gelati = gelati.filter((g) => g.id !== originale.id);
+  chiudiModulo(chiave);
+  avvisa('Gelato eliminato.', { nome: 'Annulla', fai: () => ripristina(originale) }, 10);
+}
+
+async function ripristina(gelato) {
+  const riprova = { nome: 'Riprova', fai: () => ripristina(gelato) };
+  if (!await scriviDati(() => salvaGelato(gelato), 'Non sono riuscito a ripristinare il gelato.', riprova)) return;
+  gelati = ordinaRecenti([...gelati, gelato]);
+  if (!$('diario').hidden) disegnaDiario();
+  avvisa('Gelato ripristinato.');
+}
+
+// Mentre scrive i pulsanti sono spenti: un doppio tocco non fa due volte la stessa cosa.
+async function scriviDati(operazione, seFallisce, azione) {
+  $('salva').disabled = true;
+  $('elimina').disabled = true;
   try {
-    await salvaGelato(gelato);
+    await operazione();
+    return true;
   } catch (e) {
     console.error(e);
-    avvisa('Non sono riuscito a salvare. Quello che hai scritto è ancora qui: riprova.');
-    return;
+    avvisa(seFallisce, azione, azione ? 30 : 5);
+    return false;
   } finally {
     $('salva').disabled = false;
+    $('elimina').disabled = false;
   }
-  gelati = ordinaRecenti([...gelati, gelato]);
-  bozza = null;
-  location.replace('#diario'); // "indietro" non riporta al modulo appena salvato
-  avvisa('Gelato salvato.');
-  chiediPersistenza().catch(console.error);
 }
 
 /* ---------- Impostazioni e Informazioni ---------- */
@@ -245,11 +370,12 @@ async function avviaOffline() {
 
   const proponi = () => {
     if (!registrazione.waiting || !navigator.serviceWorker.controller) return;
-    avvisa('C’è una versione nuova.', {
+    avvisaFisso('C’è una versione nuova.', {
       nome: 'Aggiorna',
-      resta: true,
       fai: () => {
-        if (!bozzaVuota() && !confirm('C’è un gelato non salvato: aggiornando lo perdi. Aggiorno?')) return;
+        if (riordinaBozze() && !confirm('Hai scritto qualcosa che non è salvato: aggiornando lo perdi. Aggiorno?')) return;
+        avvisoFisso = null;
+        chiudiAvviso();
         richiesto = true;
         registrazione.waiting?.postMessage('aggiorna');
       },
@@ -284,12 +410,16 @@ $('aggiungi-gusto').onclick = () => { prendiGustoScritto(); $('gusto').focus(); 
 $('gusto').addEventListener('keydown', (e) => {
   if (e.key === 'Enter') { e.preventDefault(); prendiGustoScritto(); }
 });
+for (const id of ['gusto', 'gelateria', 'tipoAltro']) $(id).addEventListener('input', disegnaSuggerimenti);
 $('salva').onclick = salva;
+$('elimina').onclick = elimina;
 $('mostra-altri').onclick = () => { visibili += QUANTI; disegnaDiario(); };
 $('chiedi-persistenza').onclick = attivaPersistenza;
 $('riprova').onclick = caricaDati;
 addEventListener('hashchange', () => {
-  if (location.hash !== '#nuovo' && bozzaVuota()) bozza = null;
+  riordinaBozze();
+  modulo = null;
+  bozza = null;
   mostraPagina();
 });
 

@@ -1,19 +1,19 @@
 # Stato del progetto
 
-Versione **0.1.3**, 25 dicembre 2026.
+Versione **0.2.0**, 25 dicembre 2026.
 
 ## Funziona
 
-- Inserimento e lista dei gelati, uso offline, avviso di aggiornamento
+- Inserimento, modifica ed eliminazione annullabile, suggerimenti dai nomi già usati
+- Uso offline, avviso di aggiornamento
+- Sito pubblicato su GitHub Pages
 - Test automatici sulle regole dei dati e sull'app in Chrome per PC
 
-## Da fare per chiudere la tappa
+## Prossimo passo
 
-- Attivazione di GitHub Pages
-- Prova su Android: installazione, tastiera, storage persistente
+0.3.0: backup con Firebase. Serve un progetto Firebase nuovo, creato da Davide.
 
 ## Limiti attuali
 
-- Un gelato salvato non si può ancora modificare o eliminare (0.2.0)
 - Nessun backup: fino alla 0.3.0 i dati sono di prova
 - La pagina Statistiche è vuota (0.4.0)

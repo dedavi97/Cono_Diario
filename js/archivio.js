@@ -49,14 +49,19 @@ export async function leggiGelati() {
   return attendi(db.transaction('gelati').objectStore('gelati').getAll());
 }
 
-// Termina solo quando il gelato è davvero scritto.
-export async function salvaGelato(gelato) {
+// Nuovo o modificato: a parità di id sostituisce quello esistente.
+export const salvaGelato = (gelato) => scrivi((tabella) => tabella.put(gelato));
+
+export const eliminaGelato = (id) => scrivi((tabella) => tabella.delete(id));
+
+// Termina solo quando la modifica è davvero scritta.
+async function scrivi(operazione) {
   const db = await database();
   await new Promise((ok, no) => {
     const t = db.transaction('gelati', 'readwrite', { durability: 'strict' });
     t.oncomplete = ok;
     t.onabort = () => no(t.error ?? new Error('Scrittura annullata dal browser.'));
-    t.objectStore('gelati').put(gelato);
+    operazione(t.objectStore('gelati'));
   });
 }
 

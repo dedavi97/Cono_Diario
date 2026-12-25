@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  aggiungiGusti, chiaveNome, creaGelato, dataOraLocale, dataOraValida,
-  leggiPrezzo, ordinaRecenti, pulisciNome, testoPrezzo, testoQuando,
+  aggiungiGusti, bozzaDaGelato, chiaveNome, creaGelato, dataOraLocale, dataOraValida,
+  leggiPrezzo, nomeFormato, ordinaRecenti, pulisciNome, suggerisci, testoPrezzo, testoQuando,
 } from '../js/modello.js';
 
 const adesso = new Date(2026, 6, 10, 16, 30);
@@ -50,7 +50,7 @@ test('un gelato completo si salva pulito', () => {
   const { gelato, errori } = crea({ gelateria: ' La  Romana ', prezzo: '3,50', votoCono: 8, note: ' buono ' });
   assert.deepEqual(errori, []);
   assert.deepEqual(gelato, {
-    id: 'x', quando: '2026-07-10T16:30', formato: 'cono', gusti: [{ nome: 'Pistacchio', voto: 9 }],
+    id: 'x', quando: '2026-07-10T16:30', formato: 'cono', tipoAltro: null, gusti: [{ nome: 'Pistacchio', voto: 9 }],
     gelateria: 'La Romana', prezzoCent: 350, votoCono: 8, note: 'buono',
     creatoIl: adesso.toISOString(), modificatoIl: adesso.toISOString(),
   });
@@ -77,6 +77,40 @@ test('il voto al cono resta solo per cono e confezionato', () => {
   assert.equal(crea({ formato: 'confezionato', votoCono: 6 }).gelato.votoCono, 6);
   assert.equal(crea({ formato: 'coppetta', votoCono: 6 }).gelato.votoCono, null);
   assert.equal(crea({ formato: 'altro', votoCono: 6 }).gelato.votoCono, null);
+});
+
+test('il tipo si conserva solo per "altro", ed è facoltativo', () => {
+  const frappe = crea({ formato: 'altro', tipoAltro: ' Frappè ' }).gelato;
+  assert.equal(frappe.tipoAltro, 'Frappè');
+  assert.equal(nomeFormato(frappe), 'Frappè');
+  assert.equal(nomeFormato(crea({ formato: 'altro', tipoAltro: ' ' }).gelato), 'Altro');
+  assert.equal(crea({ formato: 'cono', tipoAltro: 'Frappè' }).gelato.tipoAltro, null);
+  assert.equal(nomeFormato({ formato: 'altro' }), 'Altro'); // salvato prima della 0.2.0
+});
+
+test('riaprire e salvare senza cambiare nulla lascia il gelato uguale', () => {
+  const casi = [{}, { prezzo: '3,05', votoCono: 8, gelateria: 'A', note: 'x\ny' }, { prezzo: '0' }, { formato: 'altro', tipoAltro: 'Granita' }];
+  for (const caso of casi) {
+    const { gelato } = crea(caso);
+    const dopo = creaGelato(bozzaDaGelato(gelato), { id: 'x', creatoIl: gelato.creatoIl, adesso: new Date(2026, 7, 1) }).gelato;
+    assert.notEqual(dopo.modificatoIl, gelato.modificatoIl);
+    assert.deepEqual({ ...dopo, modificatoIl: gelato.modificatoIl }, gelato);
+  }
+});
+
+test('modificare la bozza non tocca il gelato originale', () => {
+  const { gelato } = crea();
+  bozzaDaGelato(gelato).gusti[0].voto = 1;
+  assert.equal(gelato.gusti[0].voto, 9);
+});
+
+test('suggerimenti: posizione, frequenza, esclusi, forma più recente', () => {
+  const nomi = ['Caffè', 'Fior di latte', 'Latte di mandorla', 'caffe', 'Limone', 'Cioccolatte', 'Limone', 'Limone', null, undefined];
+  assert.deepEqual(suggerisci(nomi, 'LATTE'), ['Latte di mandorla', 'Fior di latte', 'Cioccolatte']);
+  assert.deepEqual(suggerisci(nomi, '', { quanti: 2 }), ['Limone', 'Caffè']);
+  assert.deepEqual(suggerisci(nomi, 'caf'), ['Caffè']);
+  assert.deepEqual(suggerisci(nomi, '', { esclusi: ['limone'], quanti: 1 }), ['Caffè']);
+  assert.deepEqual(suggerisci(nomi, 'zenzero'), []);
 });
 
 test('la lista va dal più recente', () => {

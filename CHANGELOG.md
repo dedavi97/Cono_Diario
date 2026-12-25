@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.0 "Ripensamento" (2026-12-25)
+
+- Modifica di un gelato toccandolo nel Diario
+- Eliminazione annullabile entro 10 secondi
+- Suggerimenti da gusti, gelaterie e tipi di "altro" già usati
+- Formato "Altro": campo facoltativo "Che cos'è?" (frappè, granita...)
+- L'avviso di versione nuova non viene più perso se ne compare un altro
+
 ## 0.1.3 "Pistacchio" (2026-12-25)
 
 - Palette e icona verdi

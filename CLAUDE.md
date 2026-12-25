@@ -15,10 +15,12 @@ Vanilla HTML/CSS/JS, nessun framework, nessun build step, nessuna dipendenza. Gi
 
 ## Dati (formato 1)
 
-`{ id, quando, formato, gusti: [{nome, voto}], gelateria, prezzoCent, votoCono, note, creatoIl, modificatoIl }`
+`{ id, quando, formato, tipoAltro, gusti: [{nome, voto}], gelateria, prezzoCent, votoCono, note, creatoIl, modificatoIl }`
 - `quando` è ora locale `AAAA-MM-GGTHH:MM`; `creatoIl` e `modificatoIl` sono istanti UTC
 - Campo facoltativo non compilato = `null`. Prezzo: `null` = non so, `0` = offerto
 - Si votano i singoli gusti (ogni formato) e, a parte, la cialda (`votoCono`, solo cono e confezionato, secondaria nella grafica). Niente voto complessivo: provato nella 0.1.2 e tolto su richiesta di Davide
+- `tipoAltro`: cos'è un gelato di formato "altro" ("Frappè"), altrimenti `null`; manca nei gelati salvati prima della 0.2.0
+- L'eliminazione cancella davvero il gelato; "Annulla" lo riscrive identico
 - Voti interi 1-10, dati con un cursore (0 = senza voto, si salva `null`). Nei confezionati il gusto è il tipo generico ("Stecco alla panna"), non la marca, che va nelle note: le statistiche devono contarli insieme
 - Nomi uguali se coincide `chiaveNome()` (maiuscole, spazi e accenti ignorati)
 - Fino alla 0.2.x i formati vecchi si rifiutano con un messaggio. **Dalla 0.3.0 l'uso è vero: ogni cambio di formato deve convertire i dati**

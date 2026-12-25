@@ -67,9 +67,10 @@ export function dataOraValida(testo) {
 
 const votoValido = (v) => v === null || (Number.isInteger(v) && v >= 1 && v <= 10);
 
-// Dalla bozza del modulo al gelato da salvare.
+// Dalla bozza del modulo al gelato da salvare. In una modifica si passano
+// id e creatoIl originali, così il gelato resta lo stesso.
 // Restituisce { gelato, errori }: se c'è almeno un errore, gelato è null.
-export function creaGelato(bozza, { id, adesso }) {
+export function creaGelato(bozza, { id, adesso, creatoIl }) {
   const errori = [];
   const errore = (campo, messaggio) => errori.push({ campo, messaggio });
 
@@ -101,15 +102,57 @@ export function creaGelato(bozza, { id, adesso }) {
       id,
       quando: bozza.quando,
       formato: formato.id,
+      tipoAltro: formato.id === 'altro' ? pulisciNome(bozza.tipoAltro) || null : null,
       gusti,
       gelateria: pulisciNome(bozza.gelateria) || null,
       prezzoCent,
       votoCono,
       note: String(bozza.note ?? '').trim() || null,
-      creatoIl: momento,
+      creatoIl: creatoIl ?? momento,
       modificatoIl: momento,
     },
   };
+}
+
+// Il contrario di creaGelato: riempie il modulo per modificare un gelato.
+export function bozzaDaGelato(g) {
+  return {
+    formato: g.formato,
+    tipoAltro: g.tipoAltro ?? '',
+    gusti: g.gusti.map((x) => ({ ...x })),
+    votoCono: g.votoCono,
+    quando: g.quando,
+    gelateria: g.gelateria ?? '',
+    prezzo: g.prezzoCent === null ? '' : `${Math.floor(g.prezzoCent / 100)},${due(g.prezzoCent % 100)}`,
+    note: g.note ?? '',
+  };
+}
+
+// Per "altro" si mostra cos'era davvero ("Frappè"), se è stato scritto.
+export function nomeFormato(g) {
+  return g.tipoAltro ?? formatoDaId(g.formato).nome;
+}
+
+// Nomi già usati da proporre mentre si scrive. "nomi" va dal più recente:
+// di un nome scritto in modi diversi si propone l'ultima forma usata.
+// Prima chi inizia con il testo, poi chi ha una parola che inizia così, poi chi
+// lo contiene; a pari merito il più usato.
+export function suggerisci(nomi, testo, { esclusi = [], quanti = 6 } = {}) {
+  const cercato = chiaveNome(testo);
+  const fuori = new Set(esclusi.map(chiaveNome));
+  const trovati = new Map();
+  for (const nome of nomi) {
+    const chiave = chiaveNome(nome);
+    if (!chiave || fuori.has(chiave)) continue;
+    const gia = trovati.get(chiave);
+    if (gia) { gia.volte += 1; continue; }
+    const posto = chiave.startsWith(cercato) ? 0 : chiave.includes(` ${cercato}`) ? 1 : chiave.includes(cercato) ? 2 : -1;
+    if (posto >= 0) trovati.set(chiave, { nome, posto, volte: 1 });
+  }
+  return [...trovati.values()]
+    .sort((a, b) => a.posto - b.posto || b.volte - a.volte)
+    .slice(0, quanti)
+    .map((t) => t.nome);
 }
 
 // Dal più recente al più vecchio; a parità di minuto, prima l'ultimo inserito.

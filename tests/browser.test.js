@@ -101,6 +101,106 @@ test('cursore tutto a sinistra = senza voto', async () => {
   assert.equal((await inArchivio())[0].gusti[0].voto, null);
 });
 
+// Salva dal modulo un gelato semplice e torna al Diario.
+const inserisci = async (formato, gusti, altro = {}) => {
+  await b.esegui(`location.hash = 'nuovo'`);
+  await visibile('nuovo');
+  await clicca('.scelta', formato);
+  await scrivi('gusto', gusti);
+  for (const [id, testo] of Object.entries(altro)) await scrivi(id, testo);
+  await clicca('#salva');
+  await visibile('diario');
+};
+const testi = (selettore) => b.esegui(`[...document.querySelectorAll('${selettore}')].map((e) => e.textContent)`);
+
+test('modifica: stesso gelato, dati nuovi, niente doppione', async () => {
+  await apri();
+  await inserisci('Cono', 'Limone', { prezzo: '3,05', gelateria: 'Prova' });
+  const [prima] = await inArchivio();
+  await clicca('.gelato');
+  await visibile('nuovo');
+  assert.equal(await b.esegui(`document.getElementById('modulo-titolo').textContent`), 'Modifica gelato');
+  assert.equal(await b.esegui(`document.getElementById('prezzo').value`), '3,05');
+  await vota('.gusto .cursore', 10);
+  await clicca('#salva');
+  await visibile('diario');
+  const dopo = await inArchivio();
+  assert.equal(dopo.length, 1);
+  assert.deepEqual([dopo[0].id, dopo[0].creatoIl, dopo[0].gusti[0].voto], [prima.id, prima.creatoIl, 10]);
+  assert.deepEqual(await testi('.gelato-gusti'), ['Limone 10']);
+  assert.deepEqual(b.errori, []);
+});
+
+test('bozza del nuovo gelato e modifica di un altro non si mescolano', async () => {
+  await apri();
+  await inserisci('Cono', 'Limone');
+  await b.esegui(`location.hash = 'nuovo'`);
+  await visibile('nuovo');
+  await scrivi('note', 'bozza nuova');
+  await clicca('.menu a', 'Diario');
+  await visibile('diario');
+  await clicca('.gelato');
+  await visibile('nuovo');
+  assert.equal(await b.esegui(`document.getElementById('note').value`), '');
+  await scrivi('note', 'bozza modifica');
+  await clicca('.menu a', 'Diario');
+  await visibile('diario');
+  await clicca('a.primario');
+  await visibile('nuovo');
+  assert.equal(await b.esegui(`document.getElementById('note').value`), 'bozza nuova');
+  assert.equal((await inArchivio())[0].note, null);
+});
+
+test('elimina e annulla: torna identico', async () => {
+  await apri();
+  await inserisci('Coppetta', 'Limone, Fragola', { note: 'ciao' });
+  const prima = await inArchivio();
+  await clicca('.gelato');
+  await visibile('nuovo');
+  await clicca('#elimina');
+  await visibile('diario-vuoto');
+  assert.deepEqual(await inArchivio(), []);
+  await clicca('#avviso-azione', 'Annulla');
+  await b.aspetta(`document.querySelectorAll('.gelato').length === 1`);
+  assert.deepEqual(await inArchivio(), prima);
+});
+
+test('se l’eliminazione fallisce il gelato resta', async () => {
+  await apri();
+  await inserisci('Cono', 'Limone');
+  await clicca('.gelato');
+  await visibile('nuovo');
+  await b.esegui(`IDBObjectStore.prototype.delete = () => { throw new Error('no'); }`);
+  await clicca('#elimina');
+  await b.aspetta(`document.getElementById('avviso-testo').textContent.includes('Non sono riuscito a eliminare')`);
+  assert.equal((await inArchivio()).length, 1);
+});
+
+test('"altro" si può specificare, e i nomi usati si ripropongono', async () => {
+  await apri();
+  await inserisci('Altro', 'Fragola', { tipoAltro: 'Frappè', gelateria: 'La Romana' });
+  await inserisci('Confezionato', 'Stecco alla panna');
+  assert.match((await testi('.gelato-dettagli')).join(), /Frappè/);
+  await clicca('a.primario');
+  await visibile('nuovo');
+  await clicca('.scelta', 'Confezionato');
+  assert.deepEqual(await testi('#sugg-gusto button'), ['Stecco alla panna']);
+  assert.equal(await b.esegui(`document.getElementById('campo-tipo-altro').hidden`), true);
+  await clicca('.scelta', 'Altro');
+  assert.deepEqual(await testi('#sugg-gusto button'), ['Fragola']);
+  await clicca('#sugg-tipoAltro button', 'Frappè');
+  assert.equal(await b.esegui(`document.getElementById('tipoAltro').value`), 'Frappè');
+  await b.esegui(`{ const g = document.getElementById('gusto'); g.value = 'Menta, fra'; g.dispatchEvent(new Event('input')); }`);
+  await clicca('#sugg-gusto button', 'Fragola');
+  assert.deepEqual(await testi('.gusto-nome'), ['Menta', 'Fragola']);
+  await clicca('#sugg-gelateria button', 'La Romana');
+  await clicca('#salva');
+  await visibile('diario');
+  const g = (await inArchivio()).find((x) => x.gusti.length === 2);
+  assert.deepEqual([g.tipoAltro, g.gelateria], ['Frappè', 'La Romana']);
+  assert.deepEqual(b.errori, []);
+});
+
 test('uscendo senza salvare la bozza resta', async () => {
   await apri('#nuovo');
   await scrivi('gusto', 'Nocciola');
