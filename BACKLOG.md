@@ -20,7 +20,7 @@
 ## Scartato con Davide
 
 - Duplicare un gelato (c'è in Frigo_Tracker, qui non serve)
-- Conferma prima di eliminare: bastano Annulla e il filtro Eliminati
+- Conferma prima di eliminare e notifica con "Annulla": basta il filtro Eliminati
 - Raggruppare i nomi uguali nel Diario: conta l'ordine delle date
 
 ## Idee

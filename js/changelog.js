@@ -1,6 +1,12 @@
 // Novità mostrate nell'app, in parole semplici. La più recente per prima.
 export const NOVITA = [
   {
+    versione: '0.4.1',
+    nome: 'Silenzio',
+    data: '25 dicembre 2026',
+    voci: ['Eliminando un gelato non compare più la notifica: per ripristinarlo c’è il filtro Eliminati.'],
+  },
+  {
     versione: '0.4.0',
     nome: 'Aria di frigo',
     data: '25 dicembre 2026',

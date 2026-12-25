@@ -154,7 +154,7 @@ test('bozza del nuovo gelato e modifica di un altro non si mescolano', async () 
   assert.equal((await inArchivio())[0].note, null);
 });
 
-test('elimina e annulla: torna identico', async () => {
+test('elimina e ripristina: torna identico', async () => {
   await apri();
   await inserisci('Coppetta', 'Limone, Fragola', { note: 'ciao' });
   const prima = await inArchivio();
@@ -163,13 +163,7 @@ test('elimina e annulla: torna identico', async () => {
   await clicca('#elimina');
   await visibile('diario-vuoto');
   assert.deepEqual(await inArchivio(), []);
-  await clicca('#avviso-azione', 'Annulla');
-  await b.aspetta(`document.querySelectorAll('.gelato').length === 1`);
-  // e si ritrova anche nel filtro Eliminati
-  await clicca('.gelato');
-  await visibile('nuovo');
-  await clicca('#elimina');
-  await visibile('diario-vuoto');
+  assert.equal(await b.esegui(`document.getElementById('avviso-testo').textContent.includes('eliminato')`), false, 'nessuna notifica');
   await clicca('#filtri .scelta', 'Eliminati');
   assert.match((await testi('.gelato')).join(), /Limone, Fragola.*ancora 30 giorni/);
   await clicca('.gelato button', 'Ripristina');

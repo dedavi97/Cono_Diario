@@ -394,7 +394,6 @@ async function elimina() {
   if (!await scriviDati(() => eliminaGelati([originale]), 'Non sono riuscito a eliminare. Il gelato è ancora qui: riprova.')) return;
   await rileggi();
   chiudiModulo(chiave);
-  avvisa('Gelato eliminato.', { nome: 'Annulla', fai: () => ripristina(originale) }, 10);
   sincronizza();
 }
 

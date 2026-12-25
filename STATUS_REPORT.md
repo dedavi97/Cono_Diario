@@ -1,6 +1,6 @@
 # Stato del progetto
 
-Versione **0.4.0**, 25 dicembre 2026.
+Versione **0.4.1**, 25 dicembre 2026.
 
 ## Funziona
 

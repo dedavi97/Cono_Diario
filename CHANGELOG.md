@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.1 "Silenzio" (2026-12-25)
+
+- Tolta la notifica con "Annulla" dopo l'eliminazione: si ripristina dal filtro Eliminati
+
 ## 0.4.0 "Aria di frigo" (2026-12-25)
 
 - Interfaccia nello stile di Frigo_Tracker: testata con stato del backup e account, anello con la media dei voti, filtri per formato, pulsante "+" centrale, aiuto a sezioni; font Baloo 2 e Nunito
