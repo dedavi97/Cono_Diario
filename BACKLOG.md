@@ -4,6 +4,21 @@
 
 Tutte concluse con la 1.0.0. Da qui si parte dalle idee in fondo o da ciò che emerge usando l'app.
 
+## Proposta per la 1.1.0 (Davide non ha ancora deciso)
+
+Nata il 25/12/2026, quando Davide ha pensato di far conoscere l'app su Instagram. Da fare prima di un annuncio pubblico; tra pochi amici si può aspettare.
+
+- **Meno letture da Firebase:** oggi ogni apertura, e ogni ritorno dopo più di un minuto, rilegge tutti i gelati dell'account. Scaricare solo quelli cambiati. Attenzione: `modificatoIl` viene dall'orologio del telefono, che può essere sbagliato; per sapere cosa è cambiato serve un'ora scritta dal server
+- **Pagina sulla privacy:** chi accede salva email e gelati nel progetto Firebase di Davide, che dalla console può vederli. Correggere anche l'Aiuto in `index.html`, che dice "solo il tuo account può leggerli"
+- **"Cancella i miei dati online":** oggi manca. Esci lascia i dati nell'account
+- **iPhone:** mai provato, l'app è provata solo su Android. Provarla o dirlo
+
+### Quante persone regge il piano gratuito (Spark)
+
+Limiti controllati il 25/12/2026: 50.000 letture, 20.000 scritture e 20.000 eliminazioni al giorno, 1 GiB di dati, 10 GiB di traffico al mese; login fino a 50.000 utenti al mese. Il conteggio giornaliero riparte a mezzanotte del Pacifico, le 9 circa in Italia. Fonti: https://firebase.google.com/docs/firestore/quotas e https://firebase.google.com/docs/firestore/pricing
+
+Il limite vero sono le letture: gelati nell'account × aperture al giorno. Con 100 gelati e 4 aperture (stima) sono 400 letture a persona, cioè circa 125 persone attive al giorno. Con 50 gelati e 3 aperture circa 330, con 300 e 5 circa 33. Chi non fa il login non consuma nulla.
+
 ## Regole delle statistiche
 
 - Spesa media: solo gelati con prezzo, indicando quanti sono; 0 = offerto e conta

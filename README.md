@@ -14,7 +14,7 @@ L'anteprima sul PC e il telefono hanno archivi separati.
 
 ## Dati
 
-I gelati restano nel browser del dispositivo. Con il login Google, facoltativo, se ne tiene una copia su Firebase leggibile solo dal proprio account (`firestore.rules`). In questo repository ci sono solo il codice e nessun dato personale.
+I gelati restano nel browser del dispositivo. Con il login Google, facoltativo, se ne tiene una copia su Firebase: gli altri utenti non possono leggerla (`firestore.rules`), chi gestisce il progetto Firebase sì. In questo repository ci sono solo il codice e nessun dato personale.
 
 ## Test
 

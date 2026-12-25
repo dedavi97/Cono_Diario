@@ -53,6 +53,10 @@ Vanilla HTML/CSS/JS, nessun framework, nessun build step, nessuna dipendenza da 
 - UI nello stile di Frigo_Tracker (verde pistacchio per distinguerle): tema scuro, Baloo 2 per i titoli e Nunito per il resto, colori solo come variabili CSS, un colore un solo significato (verde = azione, rosso-giallo-verde = voto tramite `coloreVoto()`, sempre con il numero accanto; blu = quantità nelle statistiche, rosso = errore ed eliminazione), pulsanti di almeno 44 px
 - Testi scritti dall'utente sempre con `textContent`, mai `innerHTML`
 
+## Immagini per Instagram
+
+Non stanno nel repo: immagini e script che le creano (`storie.mjs` con grafica, `schermate.mjs` semplici) sono in `Downloads/Cono_Diario_storie` sul PC di Davide. Si lanciano dalla cartella del progetto: `node <script> <cartella di uscita>`. Solo gelati e gelaterie inventati, 1080×1920.
+
 ## Ambiente
 
 - Windows 11, Node 24, Python 3.12, Chrome ed Edge. `gh` non installato
