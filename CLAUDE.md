@@ -15,10 +15,10 @@ Vanilla HTML/CSS/JS, nessun framework, nessun build step, nessuna dipendenza. Gi
 
 ## Dati (formato 1)
 
-`{ id, quando, formato, gusti: [{nome, voto}], gelateria, prezzoCent, voto, votoCono, note, creatoIl, modificatoIl }`
+`{ id, quando, formato, gusti: [{nome, voto}], gelateria, prezzoCent, votoCono, note, creatoIl, modificatoIl }`
 - `quando` è ora locale `AAAA-MM-GGTHH:MM`; `creatoIl` e `modificatoIl` sono istanti UTC
 - Campo facoltativo non compilato = `null`. Prezzo: `null` = non so, `0` = offerto
-- `voto` = gelato nel suo insieme (tutti i formati; manca nei gelati salvati prima della 0.1.2, vale `null`); `votoCono` = cialda, solo cono e confezionato, secondario nella grafica
+- Si votano i singoli gusti (ogni formato) e, a parte, la cialda (`votoCono`, solo cono e confezionato, secondaria nella grafica). Niente voto complessivo: provato nella 0.1.2 e tolto su richiesta di Davide
 - Voti interi 1-10, dati con un cursore (0 = senza voto, si salva `null`). Nei confezionati il gusto è il tipo generico ("Stecco alla panna"), non la marca, che va nelle note: le statistiche devono contarli insieme
 - Nomi uguali se coincide `chiaveNome()` (maiuscole, spazi e accenti ignorati)
 - Fino alla 0.2.x i formati vecchi si rifiutano con un messaggio. **Dalla 0.3.0 l'uso è vero: ogni cambio di formato deve convertire i dati**
@@ -32,7 +32,7 @@ Vanilla HTML/CSS/JS, nessun framework, nessun build step, nessuna dipendenza. Gi
 - **Push solo dopo conferma esplicita di Davide**, che prima prova in locale. Mai `git add -A`
 - Dati di prova solo in `demo/`, mai dati personali su git. Repo pubblico: nei commit si usa l'email noreply di GitHub (già impostata in questo repo; dopo un nuovo clone va reimpostata)
 - Davide non è uno sviluppatore: parole semplici ed esempi
-- UI: tema scuro, Inter, colori solo come variabili CSS, un colore un solo significato, pulsanti di almeno 44 px
+- UI: tema scuro, Inter, colori solo come variabili CSS, un colore un solo significato (verde = azione, giallo = voto, rosso = errore), pulsanti di almeno 44 px
 - Testi scritti dall'utente sempre con `textContent`, mai `innerHTML`
 
 ## Ambiente

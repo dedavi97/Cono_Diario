@@ -90,9 +90,6 @@ export function creaGelato(bozza, { id, adesso }) {
   const prezzoCent = leggiPrezzo(bozza.prezzo);
   if (Number.isNaN(prezzoCent)) errore('prezzo', 'Prezzo non valido. Esempio: 3,50');
 
-  const voto = bozza.voto ?? null;
-  if (!votoValido(voto)) errore('voto', 'Il voto va da 1 a 10, senza decimali.');
-
   const votoCono = formato?.conVotoCono ? bozza.votoCono ?? null : null;
   if (!votoValido(votoCono)) errore('votoCono', 'Il voto va da 1 a 10, senza decimali.');
 
@@ -107,7 +104,6 @@ export function creaGelato(bozza, { id, adesso }) {
       gusti,
       gelateria: pulisciNome(bozza.gelateria) || null,
       prezzoCent,
-      voto,
       votoCono,
       note: String(bozza.note ?? '').trim() || null,
       creatoIl: momento,

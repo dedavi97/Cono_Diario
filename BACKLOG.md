@@ -20,7 +20,7 @@ eliminazione (anche le eliminazioni vanno sincronizzate) e prima dell'uso vero.
 ## Regole già decise per le statistiche
 
 - Spesa media: solo gelati con prezzo, indicando quanti sono; 0 = offerto e conta
-- Voto di una gelateria: media dei voti ai gusti presi lì. Da riconfermare nella 0.4.0: ora esiste il voto complessivo al gelato (proposta: usare quello)
+- Voto di una gelateria: media dei voti ai gusti presi lì
 - Migliore gelateria per gusto: almeno 2 voti a quel gusto in quella gelateria
 - Migliori gusti: almeno 3 voti nell'anno, scritto sotto la classifica
 - Combinazioni: da 2 gusti in su, l'ordine non conta

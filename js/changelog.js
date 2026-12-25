@@ -1,6 +1,16 @@
 // Novità mostrate nell'app, in parole semplici. La più recente per prima.
 export const NOVITA = [
   {
+    versione: '0.1.3',
+    nome: 'Pistacchio',
+    data: '25 dicembre 2026',
+    voci: [
+      'I colori e l’icona dell’app passano al verde.',
+      'Il modulo spiega come scrivere e votare i gusti uno alla volta.',
+      'Tolto il voto complessivo al gelato: si votano i singoli gusti e, a parte, la cialda.',
+    ],
+  },
+  {
     versione: '0.1.2',
     nome: 'Cursore',
     data: '25 dicembre 2026',

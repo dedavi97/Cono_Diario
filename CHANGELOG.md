@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.3 "Pistacchio" (2026-12-25)
+
+- Palette e icona verdi
+- Note nel modulo: un gusto alla volta, ognuno con il suo voto, poi la cialda
+- Rimosso il voto complessivo al gelato introdotto nella 0.1.2, mai pubblicata
+
 ## 0.1.2 "Cursore" (2026-12-25)
 
 - Voto complessivo al gelato, per tutti i formati

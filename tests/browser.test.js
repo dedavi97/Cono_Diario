@@ -49,8 +49,7 @@ test('inserimento completo, che resta dopo la riapertura', async () => {
   await clicca('.scelta', 'Cono');
   await scrivi('gusto', 'Pistacchio, Limone');
   await clicca('#aggiungi-gusto');
-  await vota('.gusto .cursore', 9);
-  await vota('#voto .cursore', 8.4); // si ferma sull'intero
+  await vota('.gusto .cursore', 8.7); // si ferma sull'intero
   await vota('#voto-cono .cursore', 7);
   await scrivi('gusto', '<b>Fragola</b>'); // scritto ma non aggiunto: non va perso
   await scrivi('prezzo', '3,50');
@@ -66,8 +65,6 @@ test('inserimento completo, che resta dopo la riapertura', async () => {
   }
   const [g, ...altri] = await inArchivio();
   assert.equal(altri.length, 0);
-  assert.equal(g.voto, 8);
-  assert.equal(await b.esegui(`document.querySelector('.gelato-voto').textContent`), '8');
   assert.deepEqual(g.gusti, [{ nome: 'Pistacchio', voto: 9 }, { nome: 'Limone', voto: null }, { nome: '<b>Fragola</b>', voto: null }]);
   assert.deepEqual(b.errori, []);
 });
@@ -90,23 +87,18 @@ test('voto al cono ed esempio di gusto seguono il formato', async () => {
   }
 });
 
-test('cursore a sinistra = senza voto, e un gelato senza campo voto si vede lo stesso', async () => {
+test('cursore tutto a sinistra = senza voto', async () => {
   await apri('#nuovo');
-  await vota('#voto .cursore', 6);
-  assert.equal(await b.esegui(`document.getElementById('voto-letto').textContent`), '6');
-  await vota('#voto .cursore', 0);
   await clicca('.scelta', 'Coppetta');
   await scrivi('gusto', 'Limone');
+  await clicca('#aggiungi-gusto');
+  await vota('.gusto .cursore', 6);
+  assert.equal(await b.esegui(`document.querySelector('.gusto output').textContent`), '6');
+  await vota('.gusto .cursore', 0);
+  assert.equal(await b.esegui(`document.querySelector('.gusto output').textContent`), 'senza voto');
   await clicca('#salva');
   await b.aspetta(`document.querySelectorAll('.gelato').length === 1`);
-  const [g] = await inArchivio();
-  assert.equal(g.voto, null);
-  delete g.voto; // com'era prima della 0.1.2
-  await b.esegui(`import('/js/archivio.js').then((a) => a.salvaGelato(${JSON.stringify(g)}))`);
-  await apri();
-  await b.aspetta(`document.querySelectorAll('.gelato').length === 1`);
-  assert.equal(await b.esegui(`document.querySelectorAll('.gelato-voto').length`), 0);
-  assert.deepEqual(b.errori, []);
+  assert.equal((await inArchivio())[0].gusti[0].voto, null);
 });
 
 test('uscendo senza salvare la bozza resta', async () => {

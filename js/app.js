@@ -66,8 +66,6 @@ function disegnaDiario() {
 
 function cartaGelato(g, adesso) {
   const carta = crea('li', 'gelato');
-  // I gelati salvati prima della 0.1.2 non hanno il campo voto.
-  if (g.voto != null) carta.append(crea('span', 'gelato-voto', g.voto));
   const gusti = crea('div', 'gelato-gusti');
   for (const { nome, voto } of g.gusti) {
     const gusto = crea('span', '', nome);
@@ -96,7 +94,7 @@ function apriModulo() {
 }
 
 function nuovaBozza() {
-  bozza = { formato: null, gusti: [], voto: null, votoCono: null };
+  bozza = { formato: null, gusti: [], votoCono: null };
   for (const id of ['gusto', 'gelateria', 'prezzo', 'note']) $(id).value = '';
   $('quando').value = dataOraLocale(new Date());
   mostraErrori([]);
@@ -105,7 +103,7 @@ function nuovaBozza() {
 
 // La bozza si conserva solo se c'è scritto qualcosa.
 function bozzaVuota() {
-  return !bozza || (!bozza.formato && bozza.voto === null && bozza.gusti.length === 0
+  return !bozza || (!bozza.formato && bozza.gusti.length === 0
     && ['gusto', 'gelateria', 'prezzo', 'note'].every((id) => !$(id).value.trim()));
 }
 
@@ -118,7 +116,6 @@ function disegnaModulo() {
   }));
   $('gusto').placeholder = bozza.formato === 'confezionato' ? 'Es. Stecco alla panna' : 'Es. Pistacchio';
   $('campo-voto-cono').hidden = !formatoDaId(bozza.formato)?.conVotoCono;
-  $('voto').replaceChildren(cursoreVoto('Voto al gelato', bozza.voto, $('voto-letto'), (v) => { bozza.voto = v; }));
   $('voto-cono').replaceChildren(cursoreVoto('Voto alla cialda', bozza.votoCono, $('voto-cono-letto'), (v) => { bozza.votoCono = v; }));
   $('gusti').replaceChildren(...bozza.gusti.map(rigaGusto));
 }
@@ -211,7 +208,7 @@ async function salva() {
 
 async function disegnaPersistenza() {
   const stato = await statoPersistenza().catch(() => null);
-  $('stato-persistenza').textContent = stato === null ? 'Non supportata' : stato ? 'Attiva' : 'Non attiva';
+  $('stato-persistenza').textContent = stato === null ? 'Non supportata' : stato ? '✓ Attiva' : 'Non attiva';
   $('stato-persistenza').classList.toggle('attiva', stato === true);
   $('chiedi-persistenza').hidden = stato !== false;
   if (stato) $('esito-persistenza').textContent = '';

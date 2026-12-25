@@ -7,16 +7,15 @@
 
 /* Un colore, un solo significato */
 :root {
-  --sfondo: #14121a;
-  --superficie: #1e1b26;
-  --superficie-alta: #2a2634;
-  --bordo: #3a3547;
-  --testo: #f3f0f7;
-  --testo-tenue: #aaa3b8;
-  --azione: #ff8fb1;        /* cosa si può toccare / cosa è selezionato */
-  --su-azione: #2b0b17;
+  --sfondo: #111512;
+  --superficie: #1a201b;
+  --superficie-alta: #252d27;
+  --bordo: #374139;
+  --testo: #eff4ef;
+  --testo-tenue: #a0ada2;
+  --azione: #8fd694;        /* cosa si può toccare / cosa è selezionato */
+  --su-azione: #0b2210;
   --voto: #f5c451;          /* voti */
-  --ok: #6fd6a0;            /* tutto a posto */
   --errore: #ff7a66;        /* errori */
   --raggio: 14px;
   --menu: 60px;
@@ -86,7 +85,6 @@ svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width:
 /* Lista dei gelati */
 .lista, .gusti { list-style: none; margin: 0; padding: 0; }
 .gelato { background: var(--superficie); border-radius: var(--raggio); padding: 14px 16px; margin-bottom: 10px; }
-.gelato-voto { float: right; margin-left: 12px; color: var(--voto); font-size: 26px; line-height: 1; font-weight: 750; font-variant-numeric: tabular-nums; }
 .gelato-gusti { display: flex; flex-wrap: wrap; gap: 2px 14px; font-weight: 650; font-size: 17px; overflow-wrap: anywhere; }
 .voto-letto { color: var(--voto); font-variant-numeric: tabular-nums; }
 .gelato-dettagli { color: var(--testo-tenue); font-size: 14px; margin: 4px 0 0; overflow-wrap: anywhere; }
@@ -120,7 +118,6 @@ textarea { resize: vertical; }
 output { color: var(--testo-tenue); font-size: 14px; white-space: nowrap; }
 output.votato { color: var(--voto); font-size: 20px; font-weight: 750; font-variant-numeric: tabular-nums; }
 .voto-testa { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; min-height: 36px; }
-#voto-letto.votato { font-size: 28px; line-height: 1; }
 .cursore {
   --traccia: 8px; --pomello: 28px;
   -webkit-appearance: none; appearance: none; display: block; min-height: 46px; padding: 0; margin: 0;
@@ -139,10 +136,12 @@ output.votato { color: var(--voto); font-size: 20px; font-weight: 750; font-vari
 .cursore::-moz-range-progress { height: var(--traccia); border-radius: 99px; background: var(--voto); }
 .cursore::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: var(--testo-tenue); border: 4px solid var(--superficie); }
 .cursore.votato::-moz-range-thumb { background: var(--voto); }
-.campo-minore { margin-top: 8px; padding-left: 14px; border-left: 2px solid var(--bordo); }
+.guida { margin: -4px 0 10px; }
+.campo-minore { margin-top: 18px; padding-left: 14px; border-left: 2px solid var(--bordo); }
 .campo-minore .etichetta { font-size: 14px; font-weight: 500; color: var(--testo-tenue); margin: 0; }
 .campo-minore .voto-testa { min-height: 24px; }
 .campo-minore output.votato { font-size: 16px; }
+.campo-minore .nota { margin: 0; font-size: 13px; }
 .campo-minore .cursore { --traccia: 4px; --pomello: 24px; }
 
 /* Impostazioni */
@@ -151,7 +150,7 @@ output.votato { color: var(--voto); font-size: 20px; font-weight: 750; font-vari
 .scheda p { color: var(--testo-tenue); font-size: 15px; }
 .scheda-testa { display: flex; justify-content: space-between; gap: 12px; }
 .stato { font-weight: 650; font-size: 14px; color: var(--testo-tenue); white-space: nowrap; }
-.stato.attiva { color: var(--ok); }
+.stato.attiva { color: var(--testo); }
 
 /* Avviso in basso */
 .avviso {
