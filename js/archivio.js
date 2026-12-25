@@ -1,7 +1,7 @@
 // UNICO modulo che legge e scrive i dati (IndexedDB).
 // Il resto dell'app usa solo le funzioni esportate qui: per cambiare tipo di
 // archivio un domani basta riscrivere questo file.
-import { TIPO_DATI, VERSIONE_DATI } from './modello.js';
+import { TIPO_DATI, VERSIONE_DATI, convertiDaFormato1, segnoEliminato } from './modello.js';
 
 // Nome proprio dell'app: le altre app su dedavi97.github.io condividono
 // lo stesso spazio del browser.
@@ -27,7 +27,8 @@ async function apri() {
   db.onversionchange = () => { db.close(); apertura = null; };
   db.onclose = () => { apertura = null; };
 
-  const formato = await attendi(db.transaction('info').objectStore('info').get('formato'));
+  let formato = await attendi(db.transaction('info').objectStore('info').get('formato'));
+  if (formato?.tipo === TIPO_DATI && formato.versione === 1) formato = await convertiArchivio(db);
   if (formato?.tipo !== TIPO_DATI || formato?.versione !== VERSIONE_DATI) {
     db.close();
     throw new Error(
@@ -38,6 +39,21 @@ async function apri() {
   return db;
 }
 
+// Tutto in un'unica operazione: o si converte ogni gelato, o non cambia nulla.
+function convertiArchivio(db) {
+  const formato = { tipo: TIPO_DATI, versione: VERSIONE_DATI };
+  return new Promise((ok, no) => {
+    const t = db.transaction(['gelati', 'info'], 'readwrite', { durability: 'strict' });
+    t.oncomplete = () => ok(formato);
+    t.onabort = () => { db.close(); no(t.error ?? new Error('Conversione dei dati non riuscita. Non ho modificato nulla.')); };
+    const gelati = t.objectStore('gelati');
+    gelati.getAll().onsuccess = (e) => {
+      for (const g of e.target.result) gelati.put(convertiDaFormato1(g));
+      t.objectStore('info').put(formato, 'formato');
+    };
+  });
+}
+
 function database() {
   // Se l'apertura fallisce, al tentativo dopo si riprova da capo.
   apertura ??= apri().catch((e) => { apertura = null; throw e; });
@@ -45,6 +61,11 @@ function database() {
 }
 
 export async function leggiGelati() {
+  return (await leggiTutto()).filter((g) => !g.eliminatoIl);
+}
+
+// Compresi i segni dei gelati eliminati: serve solo alla sincronizzazione.
+export async function leggiTutto() {
   const db = await database();
   return attendi(db.transaction('gelati').objectStore('gelati').getAll());
 }
@@ -52,16 +73,35 @@ export async function leggiGelati() {
 // Nuovo o modificato: a parità di id sostituisce quello esistente.
 export const salvaGelato = (gelato) => scrivi((tabella) => tabella.put(gelato));
 
-export const eliminaGelato = (id) => scrivi((tabella) => tabella.delete(id));
+export const eliminaGelato = (id) => scrivi((tabella) => tabella.put(segnoEliminato(id, new Date())));
+
+// Gelati arrivati dall'account. Il confronto si rifà qui, al momento di scrivere:
+// una modifica fatta sul telefono durante la sincronizzazione non va persa.
+export const accogliGelati = (gelati) => scrivi((tabella) => {
+  for (const g of gelati) {
+    tabella.get(g.id).onsuccess = (e) => {
+      const qui = e.target.result;
+      if (!qui || g.modificatoIl > qui.modificatoIl) tabella.put(g);
+    };
+  }
+});
+
+// { uid, email, collegato, ultimaIl } oppure null
+export async function leggiAccount() {
+  const db = await database();
+  return (await attendi(db.transaction('info').objectStore('info').get('account'))) ?? null;
+}
+
+export const scriviAccount = (account) => scrivi((tabella) => tabella.put(account, 'account'), 'info');
 
 // Termina solo quando la modifica è davvero scritta.
-async function scrivi(operazione) {
+async function scrivi(operazione, nome = 'gelati') {
   const db = await database();
   await new Promise((ok, no) => {
-    const t = db.transaction('gelati', 'readwrite', { durability: 'strict' });
+    const t = db.transaction(nome, 'readwrite', { durability: 'strict' });
     t.oncomplete = ok;
     t.onabort = () => no(t.error ?? new Error('Scrittura annullata dal browser.'));
-    operazione(t.objectStore('gelati'));
+    operazione(t.objectStore(nome));
   });
 }
 

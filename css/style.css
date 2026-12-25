@@ -161,6 +161,8 @@ output.votato { color: var(--voto); font-size: 20px; font-weight: 750; font-vari
 .stato { font-weight: 650; font-size: 14px; color: var(--testo-tenue); white-space: nowrap; }
 .stato.attiva { color: var(--testo); }
 
+.pulsanti { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+
 /* Avviso in basso */
 .avviso {
   position: fixed; inset: auto 16px calc(var(--menu) + var(--fondo) + 92px); margin: 0 auto; max-width: 528px; z-index: 20;

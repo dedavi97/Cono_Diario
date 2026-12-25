@@ -44,11 +44,21 @@ export async function apriBrowser() {
   const ws = new WebSocket(indirizzo);
   await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = no; });
   let numero = 0;
+  let sostituto = '';
   const attese = new Map();
   const errori = []; // errori JavaScript avvenuti nella pagina
   ws.onmessage = ({ data }) => {
     const m = JSON.parse(data);
     if (m.method === 'Runtime.exceptionThrown') errori.push(m.params.exceptionDetails.exception?.description);
+    if (m.method === 'Fetch.requestPaused') {
+      comando('Fetch.fulfillRequest', {
+        requestId: m.params.requestId,
+        responseCode: 200,
+        responseHeaders: [{ name: 'Content-Type', value: 'text/javascript' }],
+        body: Buffer.from(sostituto).toString('base64'),
+      }, m.sessionId).catch(() => {});
+      return;
+    }
     const attesa = attese.get(m.id);
     if (!attesa) return;
     attese.delete(m.id);
@@ -89,6 +99,11 @@ export async function apriBrowser() {
     async vai(url) {
       await invia('Page.navigate', { url: 'about:blank' });
       await invia('Page.navigate', { url });
+    },
+    // Al posto del file indicato la pagina riceve questo testo; null = tutto normale.
+    async sostituisci(file, testo) {
+      sostituto = testo;
+      await (testo === null ? invia('Fetch.disable') : invia('Fetch.enable', { patterns: [{ urlPattern: `*/${file}` }] }));
     },
     schermo: (larghezza, altezza, mobile = true) => invia('Emulation.setDeviceMetricsOverride', {
       width: larghezza, height: altezza, deviceScaleFactor: mobile ? 2 : 1, mobile,

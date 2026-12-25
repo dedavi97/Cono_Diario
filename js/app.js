@@ -4,6 +4,7 @@ import {
   nomeFormato, ordinaRecenti, suggerisci, testoPrezzo, testoQuando,
 } from './modello.js';
 import { leggiGelati, salvaGelato, eliminaGelato, statoPersistenza, chiediPersistenza } from './archivio.js';
+import { accedi, avviaAccount, esci, preparaAccesso, sincronizza, statoAccount } from './account.js';
 import { NOVITA } from './changelog.js';
 
 const $ = (id) => document.getElementById(id);
@@ -73,7 +74,11 @@ function mostraPagina() {
   }
   if (pagina === 'diario') disegnaDiario();
   if (pagina === 'nuovo') apriModulo(daModificare);
-  if (pagina === 'impostazioni') disegnaPersistenza();
+  if (pagina === 'impostazioni') {
+    disegnaPersistenza();
+    disegnaBackup();
+    preparaAccesso();
+  }
   scrollTo(0, pagina === 'diario' ? altezzaDiario : 0);
   if (pagina === 'diario') altezzaDiario = 0;
 }
@@ -82,7 +87,10 @@ function mostraPagina() {
 
 function disegnaDiario() {
   const adesso = new Date();
-  $('conteggio').textContent = gelati.length === 0 ? '' : gelati.length === 1 ? '1 gelato' : `${gelati.length} gelati`;
+  $('conteggio').textContent = [
+    gelati.length === 1 ? '1 gelato' : gelati.length > 1 && `${gelati.length} gelati`,
+    (gelati.length > 0 || statoAccount().account) && riassuntoBackup(),
+  ].filter(Boolean).join(' · ');
   $('diario-vuoto').hidden = gelati.length > 0;
   $('mostra-altri').hidden = gelati.length <= visibili;
   $('lista').replaceChildren(...gelati.slice(0, visibili).map((g) => cartaGelato(g, adesso)));
@@ -293,6 +301,7 @@ async function salva() {
   gelati = ordinaRecenti([...gelati.filter((g) => g.id !== gelato.id), gelato]);
   chiudiModulo(chiave);
   avvisa(originale ? 'Modifiche salvate.' : 'Gelato salvato.');
+  sincronizza();
   chiediPersistenza().catch(console.error);
 }
 
@@ -302,14 +311,18 @@ async function elimina() {
   gelati = gelati.filter((g) => g.id !== originale.id);
   chiudiModulo(chiave);
   avvisa('Gelato eliminato.', { nome: 'Annulla', fai: () => ripristina(originale) }, 10);
+  sincronizza();
 }
 
-async function ripristina(gelato) {
-  const riprova = { nome: 'Riprova', fai: () => ripristina(gelato) };
+async function ripristina(originale) {
+  // Nuova data di modifica: deve vincere sull'eliminazione, anche nell'account.
+  const gelato = { ...originale, modificatoIl: new Date().toISOString() };
+  const riprova = { nome: 'Riprova', fai: () => ripristina(originale) };
   if (!await scriviDati(() => salvaGelato(gelato), 'Non sono riuscito a ripristinare il gelato.', riprova)) return;
-  gelati = ordinaRecenti([...gelati, gelato]);
+  gelati = ordinaRecenti([...gelati.filter((g) => g.id !== gelato.id), gelato]);
   if (!$('diario').hidden) disegnaDiario();
   avvisa('Gelato ripristinato.');
+  sincronizza();
 }
 
 // Mentre scrive i pulsanti sono spenti: un doppio tocco non fa due volte la stessa cosa.
@@ -343,6 +356,37 @@ async function attivaPersistenza() {
   const concessa = await chiediPersistenza().catch(() => false);
   $('esito-persistenza').textContent = concessa ? '' : 'Il browser per ora ha detto di no. Installa l’app sulla home, usala qualche giorno e riprova.';
   disegnaPersistenza();
+}
+
+// Poche parole in cima al Diario: si vede subito se la copia online è a posto.
+function riassuntoBackup() {
+  const { account, fase } = statoAccount();
+  if (!account) return 'senza backup';
+  return { 'in-corso': 'backup in corso', 'da-confermare': 'backup da confermare', offline: 'backup in attesa di rete', errore: 'backup fermo' }[fase]
+    ?? 'backup aggiornato';
+}
+
+function disegnaBackup() {
+  const { account, fase, daConfermare, messaggio } = statoAccount();
+  const stato = $('stato-backup');
+  stato.textContent = !account ? 'Non attivo'
+    : { 'in-corso': 'In corso', 'da-confermare': 'Da confermare', offline: 'In attesa di rete', errore: 'Fermo' }[fase] ?? '✓ Aggiornato';
+  stato.classList.toggle('attiva', !!account && fase === 'fermo');
+
+  const righe = [];
+  if (account) righe.push(`Account: ${account.email}.`);
+  if (account?.ultimaIl) righe.push(`Ultima copia: ${testoQuando(account.ultimaIl, new Date())}.`);
+  if (fase === 'da-confermare') {
+    righe.push(daConfermare === 1 ? 'Su questo telefono c’è 1 gelato che non è nel tuo account.' : `Su questo telefono ci sono ${daConfermare} gelati che non sono nel tuo account.`);
+    righe.push('Se sono prove, eliminali dal Diario prima di caricare.');
+  }
+  if (messaggio) righe.push(messaggio);
+  $('testo-backup').textContent = righe.join(' ');
+
+  $('backup-accedi').hidden = !!account;
+  $('backup-esci').hidden = !account;
+  $('backup-carica').hidden = fase !== 'da-confermare';
+  $('backup-ora').hidden = !account || ['in-corso', 'da-confermare'].includes(fase);
 }
 
 function disegnaInformazioni() {
@@ -416,6 +460,10 @@ $('elimina').onclick = elimina;
 $('mostra-altri').onclick = () => { visibili += QUANTI; disegnaDiario(); };
 $('chiedi-persistenza').onclick = attivaPersistenza;
 $('riprova').onclick = caricaDati;
+$('backup-accedi').onclick = accedi;
+$('backup-esci').onclick = esci;
+$('backup-carica').onclick = () => sincronizza({ confermato: true });
+$('backup-ora').onclick = () => sincronizza();
 addEventListener('hashchange', () => {
   riordinaBozze();
   modulo = null;
@@ -426,3 +474,11 @@ addEventListener('hashchange', () => {
 disegnaInformazioni();
 await caricaDati();
 avviaOffline().catch(console.error);
+const ridisegna = () => {
+  if (!$('diario').hidden) disegnaDiario();
+  if (!$('impostazioni').hidden) disegnaBackup();
+};
+avviaAccount({
+  cambia: ridisegna,
+  arrivano: async () => { gelati = ordinaRecenti(await leggiGelati()); ridisegna(); },
+}).catch(console.error);

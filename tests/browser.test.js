@@ -1,6 +1,7 @@
 // Prova l'app vera in un browser invisibile: archivio, schermate, uso offline.
 import test, { after, before, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { apriBrowser, avviaServer } from '../strumenti/browser.js';
 
 const PORTA = 8431;
@@ -19,6 +20,7 @@ after(async () => {
 });
 beforeEach(async () => {
   await rete(true);
+  await b.sostituisci('js/firebase.js', null);
   await b.vai('about:blank');
   await b.invia('Storage.clearDataForOrigin', { origin: URL_APP.slice(0, -1), storageTypes: 'all' });
   b.errori.length = 0;
@@ -162,7 +164,10 @@ test('elimina e annulla: torna identico', async () => {
   assert.deepEqual(await inArchivio(), []);
   await clicca('#avviso-azione', 'Annulla');
   await b.aspetta(`document.querySelectorAll('.gelato').length === 1`);
-  assert.deepEqual(await inArchivio(), prima);
+  const senzaData = (lista) => lista.map(({ modificatoIl, ...g }) => g);
+  const dopo = await inArchivio();
+  assert.deepEqual(senzaData(dopo), senzaData(prima));
+  assert.ok(dopo[0].modificatoIl > prima[0].modificatoIl);
 });
 
 test('se l’eliminazione fallisce il gelato resta', async () => {
@@ -170,7 +175,7 @@ test('se l’eliminazione fallisce il gelato resta', async () => {
   await inserisci('Cono', 'Limone');
   await clicca('.gelato');
   await visibile('nuovo');
-  await b.esegui(`IDBObjectStore.prototype.delete = () => { throw new Error('no'); }`);
+  await b.esegui(`IDBObjectStore.prototype.put = () => { throw new Error('no'); }`);
   await clicca('#elimina');
   await b.aspetta(`document.getElementById('avviso-testo').textContent.includes('Non sono riuscito a eliminare')`);
   assert.equal((await inArchivio()).length, 1);
@@ -238,7 +243,102 @@ test('un formato dati sconosciuto si rifiuta con un messaggio, senza toccarlo', 
   })`);
   await apri();
   await visibile('guasto');
-  assert.match(await b.esegui(`document.getElementById('guasto-testo').textContent`), /trovato: 99, atteso: 1/);
+  assert.match(await b.esegui(`document.getElementById('guasto-testo').textContent`), /trovato: 99, atteso: 2/);
+});
+
+test('un archivio del formato 1 si converte da solo', async () => {
+  await b.vai(`${URL_APP}manifest.json`);
+  await b.aspetta(`location.pathname === '/manifest.json'`);
+  await b.esegui(`new Promise((ok) => {
+    const r = indexedDB.open('cono_diario', 1);
+    r.onupgradeneeded = () => {
+      r.result.createObjectStore('gelati', { keyPath: 'id' }).put({ id: 'a', quando: '2026-07-10T16:30', formato: 'cono',
+        gusti: [{ nome: 'Limone', voto: 7 }], gelateria: null, prezzoCent: null, votoCono: null, voto: 8, note: null,
+        creatoIl: '2026-07-10T14:30:00.000Z', modificatoIl: '2026-07-10T14:30:00.000Z' });
+      r.result.createObjectStore('info').put({ tipo: 'cono_diario', versione: 1 }, 'formato');
+    };
+    r.onsuccess = () => { r.result.close(); ok(); };
+  })`);
+  for (let volta = 0; volta < 2; volta += 1) {
+    await apri();
+    await b.aspetta(`document.querySelectorAll('.gelato').length === 1`);
+  }
+  const [g] = await inArchivio();
+  assert.equal(g.tipoAltro, null);
+  assert.ok(!('voto' in g));
+  assert.equal(g.gusti[0].voto, 7);
+  assert.deepEqual(b.errori, []);
+});
+
+const FINTO = readFileSync(new URL('firebase_finto.js', import.meta.url), 'utf8');
+const online = () => b.esegui(`Object.values(JSON.parse(localStorage.online ?? '{}'))`);
+const statoBackup = (testo) => b.aspetta(`document.getElementById('stato-backup').textContent.includes('${testo}')`);
+const conteggio = (testo) => b.aspetta(`document.getElementById('conteggio').textContent.includes('${testo}')`);
+const vaiA = async (pagina) => { await b.esegui(`location.hash = '${pagina}'`); await visibile(pagina); };
+
+test('backup: conferma iniziale, modifiche, eliminazione e telefono nuovo', async () => {
+  await b.sostituisci('js/firebase.js', FINTO);
+  await apri();
+  await inserisci('Cono', 'Limone');
+  await conteggio('senza backup');
+  await vaiA('impostazioni');
+  await clicca('#backup-accedi');
+  await statoBackup('Da confermare');
+  assert.deepEqual(await online(), [], 'prima della conferma non parte nulla');
+  await clicca('#backup-carica');
+  await statoBackup('Aggiornato');
+  assert.equal((await online()).length, 1);
+
+  await inserisci('Altro', 'Menta', { tipoAltro: 'Granita' });
+  await b.aspetta(`Object.keys(JSON.parse(localStorage.online)).length === 2`);
+  await clicca('.gelato', 'Limone');
+  await visibile('nuovo');
+  await clicca('#elimina');
+  await visibile('diario');
+  await b.aspetta(`Object.values(JSON.parse(localStorage.online)).some((g) => g.eliminatoIl)`);
+  await conteggio('backup aggiornato');
+
+  // Telefono nuovo: archivio vuoto, stesso account
+  await b.vai('about:blank');
+  await b.invia('Storage.clearDataForOrigin', { origin: URL_APP.slice(0, -1), storageTypes: 'indexeddb' });
+  await apri('#impostazioni');
+  await visibile('impostazioni');
+  await clicca('#backup-accedi');
+  await statoBackup('Aggiornato');
+  await vaiA('diario');
+  assert.deepEqual(await testi('.gelato-gusti'), ['Menta']);
+  assert.match((await testi('.gelato-dettagli'))[0], /Granita/);
+  assert.deepEqual(b.errori, []);
+});
+
+test('backup: offline si continua, poi si mette in pari; uscendo i gelati restano', async () => {
+  await b.sostituisci('js/firebase.js', FINTO);
+  await apri('#impostazioni');
+  await visibile('impostazioni');
+  await clicca('#backup-accedi');
+  await statoBackup('Aggiornato');
+  await rete(false);
+  await inserisci('Cono', 'Limone');
+  await conteggio('in attesa di rete');
+  assert.deepEqual(await online(), []);
+  await rete(true);
+  await conteggio('backup aggiornato');
+  assert.equal((await online()).length, 1);
+
+  await b.esegui(`localStorage.guasto = 'permission-denied'`);
+  await vaiA('impostazioni');
+  await clicca('#backup-ora');
+  await statoBackup('Fermo');
+  assert.match(await b.esegui(`document.getElementById('testo-backup').textContent`), /regole di Firestore/);
+  await clicca('#backup-esci');
+  await statoBackup('Non attivo');
+  assert.equal((await inArchivio()).length, 1);
+});
+
+test('le librerie Firebase vere si caricano senza errori', async () => {
+  await apri();
+  assert.equal(await b.esegui(`import('/js/firebase.js').then((f) => f.utenteAttuale())`), null);
+  assert.deepEqual(b.errori, []);
 });
 
 test('ogni pagina si apre, mostra la versione e non esce dai bordi a 320 px', async () => {

@@ -3,7 +3,7 @@
 Diario personale dei gelati: gusti, voti, gelaterie e statistiche per anno.
 Web app per il telefono (PWA), funziona anche offline.
 
-Versione attuale: **0.2.0**. Cosa c'è e cosa manca: [STATUS_REPORT.md](STATUS_REPORT.md).
+Versione attuale: **0.3.0**. Cosa c'è e cosa manca: [STATUS_REPORT.md](STATUS_REPORT.md).
 
 ## Uso
 
@@ -14,7 +14,7 @@ L'anteprima sul PC e il telefono hanno archivi separati.
 
 ## Dati
 
-I gelati restano nel browser del dispositivo. In questo repository ci sono solo il codice e nessun dato personale.
+I gelati restano nel browser del dispositivo. Con il login Google, facoltativo, se ne tiene una copia su Firebase leggibile solo dal proprio account (`firestore.rules`). In questo repository ci sono solo il codice e nessun dato personale.
 
 ## Test
 
@@ -23,3 +23,4 @@ I gelati restano nel browser del dispositivo. In questo repository ci sono solo 
 ## Licenze
 
 Carattere Inter: SIL Open Font License 1.1, testo in `fonts/OFL.txt`.
+Firebase JS SDK: Apache 2.0, testo in `js/vendor/firebase/LICENSE`.

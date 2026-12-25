@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  aggiungiGusti, bozzaDaGelato, chiaveNome, creaGelato, dataOraLocale, dataOraValida,
+  aggiungiGusti, bozzaDaGelato, chiaveNome, convertiDaFormato1, creaGelato, dataOraLocale, dataOraValida,
   leggiPrezzo, nomeFormato, ordinaRecenti, pulisciNome, suggerisci, testoPrezzo, testoQuando,
 } from '../js/modello.js';
 
@@ -111,6 +111,12 @@ test('suggerimenti: posizione, frequenza, esclusi, forma più recente', () => {
   assert.deepEqual(suggerisci(nomi, 'caf'), ['Caffè']);
   assert.deepEqual(suggerisci(nomi, '', { esclusi: ['limone'], quanti: 1 }), ['Caffè']);
   assert.deepEqual(suggerisci(nomi, 'zenzero'), []);
+});
+
+test('i gelati del formato 1 si convertono', () => {
+  const { tipoAltro, ...vecchio } = crea().gelato;
+  assert.deepEqual(convertiDaFormato1({ ...vecchio, voto: 8 }), { ...vecchio, tipoAltro: null });
+  assert.equal(convertiDaFormato1({ ...vecchio, tipoAltro: 'Frappè' }).tipoAltro, 'Frappè');
 });
 
 test('la lista va dal più recente', () => {

@@ -1,0 +1,10 @@
+rules_version = '2';
+// Da incollare in: Console Firebase → Firestore Database → Regole → Pubblica.
+// Non si applicano da sole. Ogni account legge e scrive solo i propri gelati.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /utenti/{uid}/gelati/{gelatoId} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+  }
+}

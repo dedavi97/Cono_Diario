@@ -2,7 +2,7 @@
 // così ogni regola si può provare con i test di Node.
 
 export const TIPO_DATI = 'cono_diario';
-export const VERSIONE_DATI = 1;
+export const VERSIONE_DATI = 2;
 
 export const FORMATI = [
   { id: 'cono', nome: 'Cono', conVotoCono: true },
@@ -112,6 +112,18 @@ export function creaGelato(bozza, { id, adesso, creatoIl }) {
       modificatoIl: momento,
     },
   };
+}
+
+// Di un gelato eliminato resta solo questo segno, che serve a eliminarlo anche
+// dall'account e dagli altri dispositivi.
+export function segnoEliminato(id, adesso) {
+  const momento = adesso.toISOString();
+  return { id, eliminatoIl: momento, modificatoIl: momento };
+}
+
+// Formato 1 (fino alla 0.2.0): tipoAltro poteva mancare, "voto" era una prova poi tolta.
+export function convertiDaFormato1({ voto, ...gelato }) {
+  return { ...gelato, tipoAltro: gelato.tipoAltro ?? null };
 }
 
 // Il contrario di creaGelato: riempie il modulo per modificare un gelato.

@@ -1,7 +1,7 @@
 # Cono_Diario: contesto per Claude Code
 
 PWA privata di Davide, usata da Android (Chrome): registra i gelati e mostra statistiche per anno.
-Vanilla HTML/CSS/JS, nessun framework, nessun build step, nessuna dipendenza. GitHub Pages, account dedavi97.
+Vanilla HTML/CSS/JS, nessun framework, nessun build step, nessuna dipendenza da installare. GitHub Pages, account dedavi97.
 
 ## Struttura
 
@@ -9,21 +9,34 @@ Vanilla HTML/CSS/JS, nessun framework, nessun build step, nessuna dipendenza. Gi
 - `js/modello.js`: regole sui dati, solo funzioni pure
 - `js/archivio.js`: UNICO modulo che legge e scrive i dati (IndexedDB)
 - `js/app.js`: schermate. Pagine scelte dall'hash dell'indirizzo
+- `js/sincronia.js`: come si uniscono telefono e account, senza sapere nulla di Firebase
+- `js/firebase.js`: UNICO modulo che parla con Firebase (progetto `cono-diario`)
+- `js/account.js`: quando sincronizzare, stato del backup
+- `js/vendor/firebase/`: SDK 13.5.1 scaricato da gstatic.com; unica modifica: l'import di `firebase-app.js` è locale. Sta qui per funzionare offline
+- `firestore.rules`: copia delle regole, Davide le pubblica a mano nella console
 - `js/changelog.js`: novità mostrate in Informazioni
 - `service-worker.js`: copia offline, elenco `FILE` da aggiornare per ogni file nuovo
 - `strumenti/`: anteprima locale, guida del browser per i test, creazione icone. Non fa parte dell'app
 
-## Dati (formato 1)
+## Dati (formato 2)
 
 `{ id, quando, formato, tipoAltro, gusti: [{nome, voto}], gelateria, prezzoCent, votoCono, note, creatoIl, modificatoIl }`
 - `quando` è ora locale `AAAA-MM-GGTHH:MM`; `creatoIl` e `modificatoIl` sono istanti UTC
 - Campo facoltativo non compilato = `null`. Prezzo: `null` = non so, `0` = offerto
 - Si votano i singoli gusti (ogni formato) e, a parte, la cialda (`votoCono`, solo cono e confezionato, secondaria nella grafica). Niente voto complessivo: provato nella 0.1.2 e tolto su richiesta di Davide
-- `tipoAltro`: cos'è un gelato di formato "altro" ("Frappè"), altrimenti `null`; manca nei gelati salvati prima della 0.2.0
-- L'eliminazione cancella davvero il gelato; "Annulla" lo riscrive identico
+- `tipoAltro`: cos'è un gelato di formato "altro" ("Frappè"), altrimenti `null`
+- Di un gelato eliminato resta il segno `{ id, eliminatoIl, modificatoIl }`, che serve a eliminarlo anche online; `leggiGelati()` non lo restituisce
+- Online: `utenti/{uid}/gelati/{id}`, stesso gelato più `v` (versione del formato)
 - Voti interi 1-10, dati con un cursore (0 = senza voto, si salva `null`). Nei confezionati il gusto è il tipo generico ("Stecco alla panna"), non la marca, che va nelle note: le statistiche devono contarli insieme
 - Nomi uguali se coincide `chiaveNome()` (maiuscole, spazi e accenti ignorati)
-- Fino alla 0.2.x i formati vecchi si rifiutano con un messaggio. **Dalla 0.3.0 l'uso è vero: ogni cambio di formato deve convertire i dati**
+- **Dalla 0.3.0 l'uso è vero: ogni cambio di formato deve convertire i dati**, sul telefono (`convertiArchivio`) e quelli che arrivano dall'account. I formati sconosciuti si rifiutano senza toccarli
+
+## Backup
+
+- Come in Frigo_Tracker: login Google facoltativo, senza login l'app resta solo locale. Il telefono è l'archivio principale
+- Per ogni gelato vince `modificatoIl` più recente. Al primo collegamento si chiede conferma se il telefono ha gelati che l'account non ha
+- Si sincronizza all'avvio, dopo ogni modifica, al ritorno nell'app e quando torna la rete. Ogni volta si rileggono tutti i gelati: con le quote gratuite basta largamente
+- I test usano `tests/firebase_finto.js`: il login vero si prova solo a mano
 
 ## Regole di lavoro
 

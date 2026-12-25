@@ -1,6 +1,16 @@
 // Novità mostrate nell'app, in parole semplici. La più recente per prima.
 export const NOVITA = [
   {
+    versione: '0.3.0',
+    nome: 'Scorta',
+    data: '25 dicembre 2026',
+    voci: [
+      'Puoi accedere con Google e tenere una copia dei gelati nel tuo account.',
+      'La copia si aggiorna da sola; in cima al Diario leggi se è a posto.',
+      'Su un telefono nuovo accedi e ritrovi tutto.',
+    ],
+  },
+  {
     versione: '0.2.0',
     nome: 'Ripensamento',
     data: '25 dicembre 2026',

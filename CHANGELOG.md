@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0 "Scorta" (2026-12-25)
+
+- Backup facoltativo: login Google e sincronizzazione con Firebase
+- Conferma prima di caricare i gelati già presenti sul telefono
+- Formato dati 2, con conversione automatica dal formato 1
+
 ## 0.2.0 "Ripensamento" (2026-12-25)
 
 - Modifica di un gelato toccandolo nel Diario
